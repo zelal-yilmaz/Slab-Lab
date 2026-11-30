@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slab Sourcing Lab – a procurement case study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#2347ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slab Lab">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --cobalt:#2347ff; --cobalt-d:#1531c9; --navy:#0e1a3a; --sky:#8fc3ff; --ice:#eef3ff; --white:#fff;
+  --orange:#ff6b35; --mint:#19b87a; --amber:#f2a516; --violet:#7a5cff;
+  --ink:#0e1a3a; --muted:#5b6785; --line:#dfe5f2; --bg:#f6f8fd; --card:#fff;
+  --navy-soft:#e6ebff; --coral:var(--orange); --coral-soft:#fff0ea;
+  --good:var(--mint); --good-soft:#e2f7ee; --warn:#c07c00; --warn-soft:#fff4dc; --bad:#e2471b; --bad-soft:#ffece5;
+  --gold:var(--violet); --gold-soft:#f1edff;
+  --head:"Montserrat",-apple-system,"Segoe UI",sans-serif; --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --r:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);font-size:16px;color:var(--ink);background:var(--bg);line-height:1.55;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.brand{font-family:var(--head);font-weight:900;font-size:1.15rem;letter-spacing:-.02em;white-space:nowrap;color:var(--navy)}
+.brand span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--cobalt);color:#fff;font-size:.95rem;margin-right:8px;vertical-align:-6px}
+.steps{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.steps button{border:none;background:none;padding:7px 12px;border-radius:999px;font-size:.84rem;font-weight:600;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.steps button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ice);font-size:.72rem;color:var(--muted)}
+.steps button.done{color:var(--navy)} .steps button.done b{background:var(--sky);color:var(--navy)}
+.steps button.on{background:var(--cobalt);color:#fff} .steps button.on b{background:#fff;color:var(--cobalt)}
+.gear{border:none;background:var(--ice);border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:600;white-space:nowrap;color:var(--navy)}
+.bar{height:4px;background:var(--ice)}.bar i{display:block;height:100%;background:var(--cobalt);transition:width .4s}
+
+main{max-width:1120px;margin:0 auto;padding:22px 20px 70px}
+.screen{display:none}
+.screen.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen.on{animation:none}.bar i{transition:none}}
+
+/* colour band that opens each step */
+.band{border-radius:28px;padding:38px 40px 36px;margin-bottom:22px;background:var(--cobalt);color:#fff;position:relative;overflow:hidden}
+.band::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.08)}
+.band.navy{background:var(--navy)} .band.sky{background:var(--sky);color:var(--navy)} .band.orange{background:var(--orange)} .band.violet{background:var(--violet)}
+.band .stepno{font-weight:600;font-size:.95rem;opacity:.85;margin:0 0 10px}
+.band h1,.band h2{color:inherit}
+.band .lead{color:inherit;opacity:.9}
+h1,h2{font-family:var(--head);font-weight:900;letter-spacing:-.035em;margin:0 0 14px;line-height:1.02}
+h1{font-size:clamp(2.6rem,6.2vw,4.8rem);max-width:14ch}
+h2{font-size:clamp(2rem,4.4vw,3.3rem);max-width:20ch}
+h3{font-family:var(--head);font-size:1.08rem;font-weight:800;letter-spacing:-.01em;margin:0 0 8px}
+.lead{font-size:1.1rem;max-width:62ch;margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.muted{color:var(--muted)} .small{font-size:.86rem}
+.num{font-variant-numeric:tabular-nums}
+
+/* takeaway: solid block */
+.take{display:block;background:var(--navy);color:#fff;border-radius:var(--r);padding:22px 26px;margin:18px 0}
+.take .ico{display:block;font-family:var(--head);font-weight:800;font-size:.95rem;color:var(--sky);margin-bottom:6px}
+.take p{margin:0;font-size:1.08rem;max-width:70ch}
+.take b{color:var(--sky)}
+.take.light{background:var(--cobalt)} .take.light .ico,.take.light b{color:#fff}
+.course{background:var(--gold-soft);border-radius:16px;padding:14px 16px;font-size:.92rem;margin-top:14px;color:#2b2457}
+.tag{display:inline-block;font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:999px;margin-right:6px}
+.tag.c{background:var(--violet);color:#fff} .tag.x{background:var(--cobalt);color:#fff} .tag.a{background:#e3e6ef;color:var(--muted)}
+
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.btn{border:2px solid var(--line);background:#fff;border-radius:999px;padding:12px 22px;font-weight:700;color:var(--navy)}
+.btn:hover{border-color:var(--sky)}
+.btn.p,.btn.n{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.btn.p:hover,.btn.n:hover{background:var(--cobalt-d);border-color:var(--cobalt-d)}
+.band .btn.p{background:#fff;border-color:#fff;color:var(--cobalt)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 15px;font-size:.88rem;font-weight:600}
+.chip.on{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.pill{display:inline-block;font-size:.74rem;padding:3px 9px;border-radius:999px;white-space:nowrap;font-weight:600}
+.pill.good{background:var(--good-soft);color:#0f7a51} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.navy{background:var(--navy-soft);color:var(--cobalt)}
+
+/* intro */
+.hero{display:grid;grid-template-columns:1.3fr .7fr;gap:28px;align-items:end;position:relative;z-index:1}
+.brief{background:#fff;color:var(--navy);border-radius:var(--r);padding:18px 20px}
+.brief .t{font-family:var(--head);font-weight:800;font-size:1.05rem;margin-bottom:6px}
+.brief div.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.brief div.row:last-child{border:none}
+.brief span{color:var(--muted)}
+.hero .btn.p{margin-top:24px}
+.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.journey div{background:#fff;border-radius:16px;padding:14px;font-size:.9rem;font-weight:500}
+.journey b{display:block;font-family:var(--head);font-weight:900;font-size:1.8rem;color:var(--cobalt);line-height:1}
+.journey div:nth-child(3n+2) b{color:var(--orange)} .journey div:nth-child(3n) b{color:var(--violet)}
+
+/* kraljic */
+.kr{position:relative;aspect-ratio:1/1;max-width:440px;width:100%;margin:0 auto}
+.kr .q{position:absolute;width:50%;height:50%;padding:12px;font-size:.78rem;color:var(--muted)}
+.kr .q strong{display:block;color:var(--navy);font-family:var(--head);font-weight:800;font-size:1rem}
+.kr .dot{position:absolute;transform:translate(-50%,50%);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:.74rem;white-space:nowrap;font-weight:500}
+.kr .dot.me{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700;z-index:2}
+.axis{font-size:.78rem;color:var(--muted);text-align:center;margin-top:8px}
+.w{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;font-size:.92rem}
+.w input{grid-column:1/span 2;width:100%;accent-color:var(--cobalt)}
+.w b{color:var(--cobalt);font-variant-numeric:tabular-nums;font-family:var(--head);font-weight:800}
+details summary{cursor:pointer;font-weight:700;color:var(--cobalt)}
+
+/* suppliers */
+.sup{border-radius:var(--r);padding:16px;background:#fff;border:1px solid var(--line);position:relative}
+.sup .av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-family:var(--head);font-weight:900;margin-bottom:10px}
+.sup h4{margin:0 0 6px;font-family:var(--head);font-weight:800;font-size:1rem;letter-spacing:-.01em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px;font-size:.84rem}
+.stats div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.stats span{color:var(--muted)}
+/* ranking */
+.rank{display:grid;gap:8px}
+.rk{display:grid;grid-template-columns:42px 1fr 60px;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 16px}
+.rk .pos{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-family:var(--head);font-weight:900;font-size:1.2rem;background:var(--ice);color:var(--cobalt)}
+.rk.win{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.rk.win .pos{background:#fff;color:var(--cobalt)}
+.rk.win .muted{color:rgba(255,255,255,.8)}
+.rk.out{opacity:.5}
+.rk .num b{font-family:var(--head);font-weight:900;font-size:1.5rem!important}
+.sbar{height:8px;background:var(--ice);border-radius:999px;overflow:hidden;margin-top:7px}.sbar i{display:block;height:100%;background:var(--cobalt);border-radius:999px}
+.rk.win .sbar{background:rgba(255,255,255,.25)} .rk.win .sbar i{background:#fff}
+.rk.win .pill.good{background:rgba(255,255,255,.2);color:#fff}
+/* tables */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:.78rem;color:var(--muted);font-weight:600;white-space:nowrap}
+td.r,th.r{text-align:right}
+/* hold-up event */
+.event{background:var(--orange);border-radius:28px;padding:22px;color:#fff}
+.phone{background:#fff;color:var(--navy);border-radius:18px;padding:16px 18px;margin:0 0 12px;font-size:1rem}
+.phone .who{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px;font-weight:600}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.choice{text-align:left;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:18px;padding:14px}
+.choice:hover{border-color:#fff}
+.choice .muted{color:rgba(255,255,255,.85)}
+.choice.on{background:#fff;color:var(--navy);border-color:#fff} .choice.on .muted{color:var(--muted)}
+.choice b{display:block;font-family:var(--head);font-weight:800;margin-bottom:2px}
+.event .muted{color:rgba(255,255,255,.88)} .event .phone .muted{color:var(--muted)} .choice.on .muted{color:var(--muted)!important}
+.toggle{display:flex;gap:10px;align-items:flex-start;padding:14px;border:2px solid var(--line);border-radius:18px;background:#fff;font-size:.92rem}
+.toggle input{margin-top:3px;accent-color:var(--cobalt);width:18px;height:18px}
+/* kpis */
+.kpi{background:var(--ice);border-radius:18px;padding:16px}
+.kpi small{display:block;color:var(--muted);font-size:.8rem;margin-bottom:2px;font-weight:500}
+.kpi strong{font-family:var(--head);font-weight:900;font-size:1.75rem;letter-spacing:-.03em;line-height:1.15;color:var(--navy)}
+.kpi em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.grid3 .kpi:first-child{background:var(--cobalt)} .grid3 .kpi:first-child *{color:#fff} .grid3 .kpi:first-child small,.grid3 .kpi:first-child em{color:rgba(255,255,255,.8)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(14,26,58,.45);z-index:40;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:#fff;z-index:50;transform:translateX(100%);transition:transform .25s;overflow-y:auto;padding:22px 22px 40px;border-radius:24px 0 0 24px}
+body.dr .scrim{display:block} body.dr .drawer{transform:none}
+.drawer h2{font-size:1.8rem}
+.drawer h3{margin:22px 0 8px;font-size:1rem;color:var(--cobalt)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{font-size:.8rem;color:var(--muted);display:block}
+.fields input,.supedit input,select{width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:12px;font-size:.92rem;margin-top:3px;background:#fff}
+.supedit input{min-width:62px;padding:6px 7px;font-size:.85rem}
+.supedit td:first-child input{min-width:150px}
+.supedit input[type=checkbox]{width:18px;height:18px;accent-color:var(--cobalt)}
+/* report */
+.report ul{margin:6px 0 0;padding-left:20px}
+.report li{margin-bottom:7px}
+.src li{font-size:.86rem;margin-bottom:4px}
+footer{max-width:1120px;margin:0 auto;padding:0 20px 34px;color:var(--muted);font-size:.82rem}
+@media (max-width:760px){.hero{grid-template-columns:1fr}.band{padding:28px 22px;border-radius:22px}.fields{grid-template-columns:1fr}}
+@media print{.top,.nav,.drawer,.scrim,.noprint{display:none!important}.screen{display:none!important}#s7{display:block!important}body{background:#fff}.band{border-radius:0}}
+</style>
+
+</head>
+<body>
+<div class="top">
+  <div class="in">
+    <div class="brand"><span>S</span>Slab Sourcing Lab</div>
+    <nav class="steps" id="steps"></nav>
+    <a class="gear" href="simulator.html" style="text-decoration:none">Simulator</a><a class="gear" href="calculator.html" style="text-decoration:none">Calculator</a><button class="gear" id="openDrawer">Edit assumptions</button>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+</div>
+
+<main>
+<!-- 0 INTRO -->
+<section class="screen" id="s0">
+  <div class="band"><div class="hero">
+    <div>
+            <h1>One supplier, two suppliers, or build your own plant?</h1>
+      <p class="lead">You're the new procurement lead at a Rotterdam housing developer. The next apartment block needs precast concrete floor slabs, five suppliers have sent bids, and the site manager wants an answer this week. Work through the decision step by step, the way a procurement team would.</p>
+      <button class="btn p" data-go="1">Start the case</button>
+    </div>
+    <div class="brief" id="briefCard"></div>
+  </div></div>
+  <div class="journey">
+    <div><b>1</b>Why do slabs deserve attention?</div>
+    <div><b>2</b>What should they cost?</div>
+    <div><b>3</b>Which bid is really best?</div>
+    <div><b>4</b>What could go wrong?</div>
+    <div><b>5</b>The hold-up trap</div>
+    <div><b>6</b>Single, dual or make?</div>
+    <div><b>7</b>Your decision report</div>
+  </div>
+  <p class="small muted" style="margin-top:16px">All suppliers are fictional and the figures are illustrative assumptions you can change under Edit assumptions. Price trends come from public CBS data. Theory comes from the Firms in the Global Economy course (Erasmus) and standard procurement practice, and each is labelled.</p>
+</section>
+
+<!-- 1 KRALJIC -->
+<section class="screen" id="s1">
+  <div class="band"><p class="stepno">Step 1 of 7: Category strategy</p>
+  <h2>Not every purchase deserves the same attention</h2>
+  <p class="lead">Procurement teams sort what they buy by two questions: how much does it affect our profit, and how risky is the supply market? This is the Kraljic matrix, and where an item lands decides how you should buy it.</p></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="kr" id="kraljic"></div>
+      <div class="axis">Supply risk rises to the right; profit impact rises upward</div>
+    </div>
+    <div class="card">
+      <h3>Score the floor slabs</h3>
+      <p class="small muted">Move the sliders and watch where slabs land.</p>
+      <div class="w"><span>Profit impact <span class="muted small">(share of build cost, effect on schedule)</span></span><b id="kiv"></b><input type="range" id="kImpact" min="0" max="100" value="82"></div>
+      <div class="w" style="margin-top:12px"><span>Supply risk <span class="muted small">(few suppliers, custom moulds, long lead times)</span></span><b id="krv"></b><input type="range" id="kRisk" min="0" max="100" value="72"></div>
+      <div id="kAdvice" style="margin-top:16px"></div>
+    </div>
+  </div>
+  <div class="take"><span class="ico">What this means</span><p id="kTake"></p></div>
+  <div class="course"><span class="tag x">Industry practice</span>Kraljic, P. (1983), "Purchasing Must Become Supply Management", <i>Harvard Business Review</i>. Item positions other than slabs are illustrative.</div>
+  <div class="nav"><button class="btn" data-go="0">Back</button><button class="btn n" data-go="2">Next: what should slabs cost?</button></div>
+</section>
+
+<!-- 2 SHOULD COST -->
+<section class="screen" id="s2">
+  <div class="band navy"><p class="stepno">Step 2 of 7: Should-cost model</p>
+  <h2>Before reading the bids, work out a fair price</h2>
+  <p class="lead">Experienced buyers don't just compare quotes with each other. They estimate what the product <i>should</i> cost to make, so they know which bids have room to negotiate.</p></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>What goes into 1 m² of hollow-core slab</h3>
+      <div id="scChart"></div>
+      <p class="small muted">Hollow-core slabs are lighter than solid slabs because of the long voids inside, so they use less concrete per m². Component quantities and prices are illustrative; edit them under Edit assumptions.</p>
+    </div>
+    <div class="card">
+      <h3>Bids vs fair price</h3>
+      <div id="bidVsSc"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Prices are moving: Dutch construction input costs (CBS, 2021 = 100)</h3>
+    <div id="cbsChart"></div>
+    <p class="small muted">Material costs for new housing rose 14.9% in 2022 alone, then flattened. In October 2026 materials were 5.6% higher than a year earlier and labour 3.4%. This volatility is why the price clause in the contract matters (Step 4).</p>
+  </div>
+  <div class="take"><span class="ico">What this means</span><p id="scTake"></p></div>
+  <div class="course"><span class="tag x">Industry practice</span>Should-cost (bottom-up cost) modelling is a standard buyer technique. Index data: CBS StatLine table 85728NED, input price index for new housing.</div>
+  <div class="nav"><button class="btn" data-go="1">Back</button><button class="btn n" data-go="3">Next: compare the bids</button></div>
+</section>
+
+<!-- 3 BIDS -->
+<section class="screen" id="s3">
+  <div class="band"><p class="stepno">Step 3 of 7: Bid evaluation</p>
+  <h2>The cheapest bid is rarely the best deal</h2>
+  <p class="lead">Each bid is scored on total cost of ownership (not just price), lead time, reliability, carbon, risk and payment terms. Pick what matters most to your company.</p></div>
+  <div class="grid3" id="supCards"></div>
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <h3 style="margin:0">What matters most to us?</h3>
+      <div class="chips" id="presets"></div>
+    </div>
+    <details style="margin-top:12px"><summary>Fine-tune the weights</summary><div class="grid3" id="weights" style="margin-top:12px"></div></details>
+  </div>
+  <div class="grid2">
+    <div><h3>Ranking</h3><div class="rank" id="ranking"></div></div>
+    <div><h3>What each bid really costs</h3><div class="card" id="tcoChart" style="padding:14px"></div></div>
+  </div>
+  <div class="take"><span class="ico">What this means</span><p id="bidTake"></p></div>
+  <details class="card"><summary>See the full cost table</summary><div class="tw" style="margin-top:10px"><table id="tcoTable"></table></div></details>
+  <div class="nav"><button class="btn" data-go="2">Back</button><button class="btn n" data-go="4">Next: what could go wrong?</button></div>
+</section>
+
+<!-- 4 RISK -->
+<section class="screen" id="s4">
+  <div class="band violet"><p class="stepno">Step 4 of 7: Risk simulation</p>
+  <h2>One number hides the risk. Run the project 2,000 times.</h2>
+  <p class="lead">Deliveries can be late, material prices can jump, a supplier can renegotiate or fail. The model replays the project 2,000 times with random events and shows the range of outcomes, not just the average.</p></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Cost range per supplier</h3>
+      <p class="small muted">Bar = 80% of outcomes (P10–P90), dot = median, line = budget.</p>
+      <div id="riskRange"></div>
+    </div>
+    <div class="card">
+      <h3 id="histTitle">Outcome spread</h3>
+      <div id="hist"></div>
+      <div class="grid2" style="gap:10px;margin-top:8px" id="riskKpis"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Contract choices that change the risk</h3>
+    <div class="grid2" style="gap:10px">
+      <label class="toggle"><input type="checkbox" id="fixedPrice"><span><b>Fixed price for the whole project</b><br><span class="small muted">No material price escalation, but the supplier adds a risk premium to the price.</span></span></label>
+      <label class="toggle"><input type="checkbox" id="ownMoulds"><span><b>We own the moulds</b><br><span class="small muted">Small fee upfront; if we switch supplier we don't pay for new moulds.</span></span></label>
+    </div>
+  </div>
+  <div class="take"><span class="ico">What this means</span><p id="riskTake"></p></div>
+  <div class="course"><span class="tag c">FGE Lecture 5</span>Uncertainty and inventories: firms that can't easily substitute an input (low ρ) take the biggest hits when supply fails, and buffers are insurance that costs money to hold. Price volatility drawn from the CBS material index, 2019–2025 (average +4.7% a year, standard deviation 5.4 points).</div>
+  <div class="nav"><button class="btn" data-go="3">Back</button><button class="btn n" data-go="5">Next: the hold-up trap</button></div>
+</section>
+
+<!-- 5 HOLD-UP -->
+<section class="screen" id="s5">
+  <div class="band navy"><p class="stepno">Step 5 of 7: The hold-up trap</p>
+  <h2>Week 4. Your phone rings.</h2>
+  <p class="lead">You signed with <b class="chosenName"></b>. They've made custom moulds for your building and four floors are scheduled. Then this happens:</p></div>
+  <div class="event">
+    <div class="phone" id="callText"></div>
+    <div class="choices" id="choices"></div>
+    <div id="outcome" style="margin-top:12px"></div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>Why they can do this</h3>
+      <p class="small">Once the moulds exist and the design is built around one supplier, walking away is expensive for <i>us</i>: new moulds, redesign, weeks of idle crane and crew. That switching cost is the surplus from continuing the deal, and the supplier can bargain for its share of it.</p>
+      <div id="holdupBars"></div>
+    </div>
+    <div class="card">
+      <h3>Hold-up exposure by supplier</h3>
+      <div class="tw"><table id="holdupTable"></table></div>
+    </div>
+  </div>
+  <div class="take"><span class="ico">What this means</span><p id="holdTake"></p></div>
+  <div class="course"><span class="tag c">FGE Lecture 4</span>Relation-specific investments and Nash bargaining: if negotiations break down the supplier is left with tailor-made inputs and the buyer with a costly alternative, so the deal's surplus is split by bargaining power <i>s</i>. The same logic makes suppliers under-invest in quality, since they keep only share <i>s</i> of the value they create (<i>m</i><sub>supplier</sub> = <i>s</i>·α·<i>pq</i>/<i>w</i> &lt; <i>m</i>*). <span class="tag a" style="margin-left:4px">Extension</span>Contract protections (fixed price, mould ownership) are standard practice, not part of the course model.</div>
+  <div class="nav"><button class="btn" data-go="4">Back</button><button class="btn n" data-go="6">Next: single, dual or make?</button></div>
+</section>
+
+<!-- 6 STRATEGY -->
+<section class="screen" id="s6">
+  <div class="band"><p class="stepno">Step 6 of 7: Sourcing strategy</p>
+  <h2>Spread the risk, or own the supply?</h2>
+  <p class="lead">Two bigger questions. For this project: should you split the order between two suppliers? And for the whole housing pipeline: should the company build its own precast plant?</p></div>
+  <div class="card">
+    <h3>A. Single vs dual sourcing for this project</h3>
+    <div class="grid2" style="align-items:end">
+      <div class="w"><span>Share of the order to <b class="chosenName"></b></span><b id="splitV"></b><input type="range" id="split" min="50" max="100" step="5" value="70"></div>
+      <label class="small muted">Backup supplier for the rest<select id="secSel" style="display:block;width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit"></select></label>
+    </div>
+    <div class="grid3" id="dualKpis" style="margin-top:14px"></div>
+    <div id="dualRange" style="margin-top:14px"></div>
+    <p class="small muted" id="dualNote"></p>
+    <div class="course"><span class="tag c">FGE Lectures 4 &amp; 5</span>A qualified second supplier improves our outside option, so the surplus a locked-in supplier can bargain over shrinks (Nash bargaining, Lecture 4). Multisourcing and location diversification increase robustness (Lecture 5). <span class="tag x" style="margin-left:4px">Industry practice</span>Splitting volume usually costs a price premium because each supplier gets less volume.</div>
+  </div>
+  <div class="card">
+    <h3>B. Make or buy: our own precast plant for the whole pipeline</h3>
+    <div class="grid2" style="align-items:end">
+      <div class="w"><span>Demand uncertainty for the housing pipeline</span><b id="uncV"></b><input type="range" id="uncertainty" min="0" max="90" value="40"></div>
+      <div class="small muted">Plant costs, capacity and expected yearly demand are under Edit assumptions. Buying cost per m² comes from the recommended supplier in Step 3.</div>
+    </div>
+    <div class="grid3" id="mobKpis" style="margin-top:14px"></div>
+    <div id="mobChart" style="margin-top:12px"></div>
+    <div class="take light" style="background:#fff;color:var(--ink);border:1px solid var(--line)"><span class="ico">The verdict</span><p id="mobTake"></p></div>
+    <div class="course"><span class="tag c">FGE Lectures 4 &amp; 5</span>Integration costs a fixed amount but gives control over the input and removes hold-up. Reasons not to always integrate: an outside supplier spreads its plant over many buyers. Kranton &amp; Minehart (2000): with predictable demand, integration beats a supplier network; the more unpredictable demand is, the better the network does, because the cost of spare capacity is shared. Slide the uncertainty to see the decision flip.</div>
+  </div>
+  <div class="nav"><button class="btn" data-go="5">Back</button><button class="btn p" data-go="7">See my decision report</button></div>
+</section>
+
+<!-- 7 REPORT -->
+<section class="screen report" id="s7">
+  <div class="band navy"><p class="stepno">Step 7 of 7: Decision report</p>
+  <h2 id="repTitle">Recommendation</h2>
+  <p class="lead" id="repLead"></p></div>
+  <div class="grid3" id="repKpis"></div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h3>Why</h3><ul id="repWhy"></ul></div>
+    <div class="card"><h3>Negotiation plan</h3><ul id="repNeg"></ul></div>
+    <div class="card"><h3>Key risks and how we cover them</h3><ul id="repRisk"></ul></div>
+    <div class="card"><h3>Longer term: make or buy?</h3><p id="repMob" style="margin:0"></p></div>
+  </div>
+  <div class="card"><h3>Limitations of this model</h3>
+    <ul>
+      <li>Supplier figures and should-cost inputs are illustrative, not real quotes. In a real tender they come from bids, site visits and references.</li>
+      <li>Scores are relative: adding or removing a supplier changes everyone's score.</li>
+      <li>Quality differences, contract law and supplier relationships beyond this project are not modelled.</li>
+      <li>Risk probabilities (late deliveries, renegotiation, failure) are assumptions; the simulation shows their consequences, not their true size.</li>
+      <li>The make-or-buy view uses one yearly snapshot and ignores the time to build a plant.</li>
+    </ul>
+  </div>
+  <div class="card"><h3>Sources</h3>
+    <ul class="src">
+      <li>Firms in the Global Economy, Erasmus School of Economics (2026): Lecture 4 "Supply chains and ownership" (M. Gerritse); Lecture 5 "Uncertainty and MNEs" (Z. Wang).</li>
+      <li>Kranton, R. &amp; Minehart, D. (2000), networks versus vertical integration, as presented in FGE Lecture 5.</li>
+      <li>Kraljic, P. (1983), "Purchasing Must Become Supply Management", Harvard Business Review.</li>
+      <li>CBS StatLine 85728NED, Nieuwbouwwoningen; inputprijsindex bouwkosten 2021=100 (yearly 2018–2025, October 2026).</li>
+      <li>Destatis press release N 006, 1 Feb 2023: building material prices in 2022 (e.g. bar steel +40.4%).</li>
+    </ul>
+  </div>
+  <div class="nav"><button class="btn" data-go="6">Back</button><button class="btn n noprint" onclick="window.print()">Save as PDF</button></div>
+</section>
+</main>
+<footer>Slab Sourcing Lab, a portfolio project by Zelal Yılmaz. Suppliers are fictional and figures illustrative.</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Assumptions">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Assumptions</h2><button class="btn" id="closeDrawer">Done</button></div>
+  <p class="small muted">Everything the model uses. Change anything and every step updates.</p>
+  <div id="fields"></div>
+  <h3>Supplier bids</h3>
+  <div class="tw"><table class="supedit" id="supEdit"></table></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="addSup">+ Add supplier</button><button class="btn" id="resetAll">Reset everything</button></div>
+</aside>
+
+<script>
+/* ================= DATA ================= */
+const DEF_SUP = [
+  {name:"Maasbeton Precast",       price:58, lead:6,  moq:500,  ontime:92, dist:25,  co2:70, pay:30, risk:2, tailored:true},
+  {name:"Delta Prefab Systems",    price:54, lead:8,  moq:1000, ontime:85, dist:60,  co2:75, pay:60, risk:3, tailored:false},
+  {name:"Rijnland Green Concrete", price:63, lead:7,  moq:800,  ontime:95, dist:70,  co2:45, pay:30, risk:2, tailored:true},
+  {name:"Kempen Elements",         price:49, lead:10, moq:2000, ontime:80, dist:140, co2:80, pay:45, risk:4, tailored:false},
+  {name:"Noordzee Bouwsystemen",   price:52, lead:5,  moq:3000, ontime:88, dist:95,  co2:72, pay:30, risk:3, tailored:true}
+];
+const FIELD_GROUPS = [
+  ["The project", [
+    ["qty","Quantity needed (m²)",2400],["deadline","Weeks until needed on site",9],["perTruck","m² per truck",90],
+    ["kmCost","Transport € per truck-km",2.5],["latePenalty","Cost of one late delivery (€)",2500],["carbonPrice","Carbon price (€/t CO₂)",80],
+    ["interest","Cost of capital (%/yr)",6],["budget","Budget for slabs (€)",180000]]],
+  ["Should-cost (per m² of slab)", [
+    ["scConcrete","Concrete (m³ per m²)",0.13],["scConcretePrice","Concrete price (€/m³)",140],["scSteel","Prestressing steel (kg/m²)",4],
+    ["scSteelPrice","Steel price (€/kg)",1.5],["scEnergy","Energy & curing (€/m²)",2],["scLabour","Labour (hours/m²)",0.15],
+    ["scLabourRate","Labour rate (€/hour)",55],["scOverhead","Plant overhead & depreciation (€/m²)",8],["scMargin","Fair margin (%)",12],
+    ["scGreen","Low-carbon concrete premium (%)",25]]],
+  ["Risk", [
+    ["escMean","Material price change (%/yr, mean)",4.7],["escSd","Material price change (sd)",5.4],["months","Delivery period (months)",6],
+    ["fixedPremium","Fixed-price premium (%)",2],["mouldFee","Mould ownership fee (€)",5000]]],
+  ["Hold-up", [
+    ["mouldCost","New custom moulds (€)",35000],["redesign","Redesign fees (€)",15000],["switchWeeks","Delay if we switch (weeks)",4],
+    ["weekCost","Site overhead per week (€)",12000],["share","Supplier bargaining share s (0–1)",0.5],["renegProb","Chance of renegotiation (%)",20],
+    ["askPct","Price increase demanded in the call (%)",10]]],
+  ["Dual sourcing", [["splitPremium","Price premium on split volume (%)",3],["coordCost","Extra coordination cost (€)",6000]]],
+  ["Own plant (yearly)", [
+    ["plantFixed","Fixed cost per year (€)",1400000],["plantVar","Variable cost (€/m²)",45],["plantCap","Capacity (m²/yr)",60000],["demand","Expected demand (m²/yr)",50000]]]
+];
+const CRITERIA = [
+  {k:"tco",label:"Total cost",better:"low"},{k:"lead",label:"Lead time",better:"low"},{k:"ontime",label:"Reliability",better:"high"},
+  {k:"co2",label:"Low carbon",better:"low"},{k:"risk",label:"Supplier risk",better:"low"},{k:"pay",label:"Payment terms",better:"high"}];
+const PRESETS = {
+  "Balanced":{tco:40,lead:10,ontime:20,co2:15,risk:10,pay:5},
+  "Lowest cost":{tco:65,lead:5,ontime:15,co2:5,risk:5,pay:5},
+  "Sustainability":{tco:30,lead:5,ontime:15,co2:40,risk:5,pay:5},
+  "Schedule first":{tco:30,lead:25,ontime:30,co2:5,risk:10,pay:0}};
+const FAIL = [0.01,0.02,0.04,0.07,0.10];
+const COLORS = ["#2347ff","#ff6b35","#19b87a","#7a5cff","#0e1a3a","#12a4b8","#e8549a"];
+const CBS = {years:[2018,2019,2020,2021,2022,2023,2024,2025,"Oct '26"], mat:[90.4,92.9,93.0,100,115.0,122.7,121.9,123.9,131.5], lab:[92.6,95.0,98.8,100,102.9,107.5,114.7,121.6,128.3]};
+const STEP_NAMES = ["Intro","Category","Fair price","Bids","Risk","Hold-up","Strategy","Report"];
+
+let P = {}, SUP = [], W = {}, UI = {step:0, preset:"Balanced", choice:null};
+function defaults(){
+  P = {}; FIELD_GROUPS.forEach(g=>g[1].forEach(f=>P[f[0]]=f[2]));
+  P.fixedPrice=false; P.ownMoulds=false; P.split=70; P.second=""; P.uncertainty=40; P.kImpact=82; P.kRisk=72;
+  SUP = JSON.parse(JSON.stringify(DEF_SUP)); W = {...PRESETS.Balanced}; UI.preset="Balanced"; UI.choice=null;
+}
+defaults();
+try{ const s=JSON.parse(localStorage.getItem("slabLab1")); if(s&&s.P&&s.SUP){P={...P,...s.P};SUP=s.SUP;W=s.W;UI.preset=s.preset||"";} }catch(e){}
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const eur=n=>(n<0?"−":"")+"€"+Math.round(Math.abs(n)).toLocaleString("en-GB");
+const eur2=n=>"€"+n.toFixed(2);
+const pct=n=>Math.round(n)+"%";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const initials=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function normal(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function quant(a,q){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))];}
+
+/* ================= MODEL ================= */
+function shouldCost(green){
+  const conc=P.scConcrete*P.scConcretePrice*(green?1+P.scGreen/100:1);
+  const parts=[["Concrete",conc],["Steel strand",P.scSteel*P.scSteelPrice],["Energy & curing",P.scEnergy],["Labour",P.scLabour*P.scLabourRate],["Overhead",P.scOverhead]];
+  const sub=parts.reduce((a,p)=>a+p[1],0);
+  parts.push(["Margin",sub*P.scMargin/100]);
+  const total=parts.reduce((a,p)=>a+p[1],0);
+  const matShare=(parts[0][1]+parts[1][1]+parts[2][1])/sub;
+  return {parts,total,matShare};
+}
+function switchCost(tailored){
+  if(!tailored) return 2*P.weekCost; // standard system: short delay only
+  return (P.ownMoulds?0:P.mouldCost)+P.redesign+P.switchWeeks*P.weekCost;
+}
+function bidCosts(s, qty, priceAdj=0){
+  const effPrice=s.price*(1+priceAdj)*(P.fixedPrice?1+P.fixedPremium/100:1);
+  const bought=Math.max(qty,s.moq), trips=Math.ceil(bought/Math.max(P.perTruck,1));
+  const material=effPrice*bought, transport=trips*s.dist*2*P.kmCost;
+  const delay=trips*(1-Math.min(s.ontime,100)/100)*P.latePenalty;
+  const carbonT=bought*s.co2/1000, carbon=carbonT*P.carbonPrice;
+  const payBenefit=material*P.interest/100*s.pay/365;
+  const sw=switchCost(s.tailored), holdMax=s.tailored?P.share*sw:0, hold=holdMax*P.renegProb/100;
+  const fees=(P.ownMoulds&&s.tailored?P.mouldFee:0);
+  return {effPrice,bought,trips,material,transport,delay,carbonT,carbon,payBenefit,sw,holdMax,hold,fees,
+          tco:material+transport+delay+carbon+hold+fees-payBenefit};
+}
+function evaluate(){
+  const rows=SUP.map((s,i)=>{const c=bidCosts(s,P.qty);return {...s,i,...c,eligible:s.lead<=P.deadline,moqIssue:s.moq>P.qty};});
+  const el=rows.filter(r=>r.eligible), tot=Object.values(W).reduce((a,b)=>a+b,0)||1;
+  CRITERIA.forEach(c=>{const v=el.map(r=>r[c.k]),mn=Math.min(...v),mx=Math.max(...v);
+    rows.forEach(r=>{let sc=mx===mn?100:(c.better==="low"?(mx-r[c.k])/(mx-mn):(r[c.k]-mn)/(mx-mn))*100;r["s_"+c.k]=r.eligible?sc:0;});});
+  rows.forEach(r=>r.score=r.eligible?CRITERIA.reduce((a,c)=>a+r["s_"+c.k]*W[c.k]/tot,0):0);
+  rows.sort((a,b)=>(b.eligible-a.eligible)||(b.score-a.score));
+  return rows;
+}
+function simulate(parts, seed, N=2000){
+  // parts: [{s, qty, priceAdj}], dual if 2 parts
+  const r=rng(seed), out=[];
+  const dual=parts.length>1;
+  const base=parts.map(p=>({p,c:bidCosts(p.s,p.qty,p.priceAdj||0)}));
+  const sc=shouldCost(false);
+  for(let n=0;n<N;n++){
+    let cost=dual?P.coordCost:0;
+    let esc=P.fixedPrice?0:(P.escMean+P.escSd*normal(r))/100*P.months/12;
+    base.forEach(({p,c})=>{
+      cost+=c.material+c.transport+c.carbon+c.fees-c.payBenefit;
+      let late=0;const pl=1-Math.min(p.s.ontime,100)/100;for(let t=0;t<c.trips;t++) if(r()<pl) late++;
+      cost+=late*P.latePenalty;
+      cost+=c.material*sc.matShare*esc;
+      const sw=dual?(P.switchWeeks/2)*P.weekCost:c.sw;
+      if(p.s.tailored && r()<P.renegProb/100) cost+=P.share*sw;
+      if(r()<FAIL[Math.min(Math.max(Math.round(p.s.risk),1),5)-1]) cost+=dual?(P.switchWeeks/2)*P.weekCost:c.sw;
+    });
+    out.push(cost);
+  }
+  const mean=out.reduce((a,b)=>a+b,0)/N;
+  return {out,mean,p10:quant(out,.1),p50:quant(out,.5),p90:quant(out,.9),over:out.filter(x=>x>P.budget).length/N};
+}
+
+/* ================= RENDER: chrome ================= */
+function renderSteps(){
+  $("steps").innerHTML=STEP_NAMES.map((n,i)=>`<button data-go="${i}" class="${i===UI.step?"on":i<UI.step?"done":""}"><b>${i||"★"}</b>${n}</button>`).join("");
+  $("prog").style.width=(UI.step/(STEP_NAMES.length-1)*100)+"%";
+  document.querySelectorAll(".screen").forEach((s,i)=>s.classList.toggle("on",i===UI.step));
+}
+function renderDrawer(){
+  $("fields").innerHTML=FIELD_GROUPS.map(g=>`<h3>${g[0]}</h3><div class="fields">${g[1].map(f=>`<div><label>${f[1]}<input type="number" step="any" data-p="${f[0]}" value="${P[f[0]]}"></label></div>`).join("")}</div>`).join("");
+  const H=["Supplier","€/m²","Lead wks","Min m²","On-time %","km","kg CO₂/m²","Pay days","Risk 1–5","Custom moulds",""];
+  $("supEdit").innerHTML=`<thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${SUP.map((s,i)=>`<tr>${["name","price","lead","moq","ontime","dist","co2","pay","risk"].map(f=>`<td><input ${f==="name"?'type="text"':'type="number" step="any"'} data-s="${i}" data-f="${f}" value="${esc(s[f])}"></td>`).join("")}<td style="text-align:center"><input type="checkbox" data-s="${i}" data-f="tailored" ${s.tailored?"checked":""}></td><td><button class="btn" style="padding:4px 9px" data-del="${i}">✕</button></td></tr>`).join("")}</tbody>`;
+}
+
+/* ================= RENDER: steps ================= */
+function render(){
+  const rows=evaluate(), el=rows.filter(r=>r.eligible), win=el[0], second=el[1];
+  const sc=shouldCost(false), scG=shouldCost(true);
+  const colorOf=name=>COLORS[SUP.findIndex(s=>s.name===name)%COLORS.length];
+
+  // brief
+  $("briefCard").innerHTML=`<div class="t">The brief</div><div class="row"><span>Item</span><b>Hollow-core floor slabs</b></div><div class="row"><span>Quantity</span><b>${P.qty.toLocaleString("en-GB")} m²</b></div><div class="row"><span>Needed on site in</span><b>${P.deadline} weeks</b></div><div class="row"><span>Bids received</span><b>${SUP.length}</b></div><div class="row"><span>Budget</span><b>${eur(P.budget)}</b></div>`;
+
+  /* --- Step 1: Kraljic --- */
+  const items=[["Reinforcing steel",70,35],["Windows & frames",58,42],["Insulation",40,22],["Lifts",62,60],["Fire-safety fixings",18,72],["Site office supplies",10,10]];
+  const quad=(imp,risk)=>imp>=50?(risk>=50?"Strategic":"Leverage"):(risk>=50?"Bottleneck":"Non-critical");
+  $("kiv").textContent=P.kImpact; $("krv").textContent=P.kRisk; $("kImpact").value=P.kImpact; $("kRisk").value=P.kRisk;
+  const Q={Strategic:["Strategic","Partner closely, secure supply, manage risk actively."],Leverage:["Leverage","Use competition: tenders, volume bundling, hard negotiation."],Bottleneck:["Bottleneck","Secure availability: backups, buffer stock, longer contracts."],"Non-critical":["Non-critical","Simplify: catalogues, automation, minimal effort."]};
+  $("kraljic").innerHTML=`
+    <div class="q" style="left:0;top:0;background:#eef3ff;border-radius:12px 0 0 0"><strong>Leverage</strong>high impact · low risk</div>
+    <div class="q" style="right:0;top:0;background:#fff0ea;border-radius:0 12px 0 0;text-align:right"><strong>Strategic</strong>high impact · high risk</div>
+    <div class="q" style="left:0;bottom:0;background:#f6f8fd;border-radius:0 0 0 12px;display:flex;flex-direction:column;justify-content:flex-end"><strong>Non-critical</strong>low impact · low risk</div>
+    <div class="q" style="right:0;bottom:0;background:#f1edff;border-radius:0 0 12px 0;text-align:right;display:flex;flex-direction:column;justify-content:flex-end"><strong>Bottleneck</strong>low impact · high risk</div>
+    ${items.map(it=>`<div class="dot" style="left:${it[2]}%;bottom:${it[1]}%">${it[0]}</div>`).join("")}
+    <div class="dot me" style="left:${P.kRisk}%;bottom:${P.kImpact}%">Floor slabs</div>`;
+  const kq=quad(P.kImpact,P.kRisk);
+  $("kAdvice").innerHTML=`<span class="pill ${kq==="Strategic"?"bad":kq==="Leverage"?"navy":kq==="Bottleneck"?"warn":"good"}">${Q[kq][0]} item</span><p style="margin:8px 0 0">${Q[kq][1]}</p>`;
+  $("kTake").innerHTML=kq==="Strategic"?`Floor slabs are a <b>strategic item</b>: a big share of the build cost, few qualified suppliers, and custom moulds. So we can't just pick the lowest price. We need to understand the real cost, the risks and our dependence on the supplier. That's what the next steps do.`
+    :`With these scores slabs come out as <b>${kq.toLowerCase()}</b>. For this case we assume the typical situation: slabs are strategic (high cost share, few suppliers, tailored moulds).`;
+
+  /* --- Step 2: should-cost --- */
+  const max2=Math.max(...SUP.map(s=>s.price),sc.total)*1.1;
+  const pc=["#2347ff","#12a4b8","#7a5cff","#ff6b35","#0e1a3a","#19b87a"];
+  $("scChart").innerHTML=`<div style="display:flex;height:34px;border-radius:8px;overflow:hidden;margin:6px 0 10px">${sc.parts.map((p,i)=>`<div title="${p[0]}" style="width:${p[1]/sc.total*100}%;background:${pc[i]}"></div>`).join("")}</div>
+    <div class="grid2" style="gap:4px 14px;font-size:.86rem">${sc.parts.map((p,i)=>`<div style="display:flex;justify-content:space-between"><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${pc[i]};margin-right:6px"></span>${p[0]}</span><b class="num">${eur2(p[1])}</b></div>`).join("")}</div>
+    <p style="margin:12px 0 0;font-size:1.05rem">Fair price: <b>${eur2(sc.total)} per m²</b> <span class="muted small">(low-carbon mix: ${eur2(scG.total)})</span></p>`;
+  $("bidVsSc").innerHTML=SUP.map(s=>{const fair=s.co2<55?scG.total:sc.total,gap=(s.price/fair-1)*100;
+    return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:.9rem"><span>${esc(s.name)}${s.co2<55?' <span class="pill good">low-carbon</span>':''}</span><b class="num">€${s.price} <span class="${gap>15?"pill bad":gap>5?"pill warn":"pill good"}">${gap>=0?"+":""}${gap.toFixed(0)}%</span></b></div>
+    <div style="position:relative;height:12px;background:#e6ebf5;border-radius:6px;margin-top:5px"><i style="position:absolute;left:0;top:0;bottom:0;width:${s.price/max2*100}%;background:${colorOf(s.name)};border-radius:6px"></i><i style="position:absolute;top:-4px;bottom:-4px;left:${fair/max2*100}%;width:2px;background:var(--ink)"></i></div></div>`;}).join("")+`<p class="small muted">Black line = fair price for that supplier's concrete type. % = how far the bid is above it.</p>`;
+  const cbsW=600,cbsH=170,cl=36,cr=10,ct=10,cb=26,ymin=85,ymax=135;
+  const cx=i=>cl+(cbsW-cl-cr)*i/(CBS.years.length-1), cy=v=>ct+(cbsH-ct-cb)*(1-(v-ymin)/(ymax-ymin));
+  const line=(arr,col)=>`<path d="${arr.map((v,i)=>(i?"L":"M")+cx(i)+","+cy(v)).join("")}" fill="none" stroke="${col}" stroke-width="2.5"/>${arr.map((v,i)=>`<circle cx="${cx(i)}" cy="${cy(v)}" r="3" fill="${col}"/>`).join("")}`;
+  $("cbsChart").innerHTML=`<svg viewBox="0 0 ${cbsW} ${cbsH}" width="100%">${[90,100,110,120,130].map(v=>`<line x1="${cl}" x2="${cbsW-cr}" y1="${cy(v)}" y2="${cy(v)}" stroke="#e6ebf5"/><text x="${cl-6}" y="${cy(v)+4}" font-size="10" text-anchor="end" fill="#5b6785">${v}</text>`).join("")}
+    ${CBS.years.map((y,i)=>`<text x="${cx(i)}" y="${cbsH-8}" font-size="10" text-anchor="middle" fill="#5b6785">${y}</text>`).join("")}
+    ${line(CBS.lab,"#7a5cff")}${line(CBS.mat,"#ff6b35")}
+    <text x="${cx(4)+6}" y="${cy(115)-8}" font-size="11" fill="#ff6b35" font-weight="600">Materials</text><text x="${cx(6)}" y="${cy(114.7)+16}" font-size="11" fill="#7a5cff" font-weight="600">Labour</text></svg>`;
+  const cheapGap=[...SUP].map(s=>({s,g:s.price/(s.co2<55?scG.total:sc.total)-1})).sort((a,b)=>b.g-a.g);
+  $("scTake").innerHTML=`A slab should cost about <b>${eur2(sc.total)}/m²</b> to make, including a fair margin. ${esc(cheapGap[0].s.name)} is the furthest above it (+${(cheapGap[0].g*100).toFixed(0)}%), and ${esc(cheapGap[cheapGap.length-1].s.name)} is the closest. Bids well above fair price are where negotiation has the most room, but a bid far <i>below</i> it can signal cut corners or a supplier in trouble.`;
+
+  /* --- Step 3: bids --- */
+  const ffmt=(v,mx)=>Math.max(4,Math.min(100,v/mx*100));
+  $("supCards").innerHTML=rows.map(r=>`<div class="sup" style="${r.eligible?"":"opacity:.6"}">
+    <div class="av" style="background:${colorOf(r.name)}">${initials(r.name)}</div>
+    <h4>${esc(r.name)}</h4>
+    <div>${!r.eligible?'<span class="pill bad">Misses deadline</span> ':''}${r.moqIssue?'<span class="pill warn">Min. order too high</span> ':''}${r.tailored?'<span class="pill navy">Custom moulds</span> ':'<span class="pill good">Standard system</span> '}${r.co2<55?'<span class="pill good">Low carbon</span>':''}</div>
+    <div class="stats">
+      <div><span>Price</span><b>€${r.price}</b></div><div><span>Lead</span><b>${r.lead} wk</b></div>
+      <div><span>On time</span><b>${r.ontime}%</b></div><div><span>Dist.</span><b>${r.dist} km</b></div>
+      <div><span>CO₂/m²</span><b>${r.co2} kg</b></div><div><span>Risk</span><b>${"●".repeat(r.risk)}${"○".repeat(Math.max(0,5-r.risk))}</b></div>
+    </div></div>`).join("");
+  $("presets").innerHTML=Object.keys(PRESETS).map(k=>`<button class="chip ${UI.preset===k?"on":""}" data-preset="${k}">${k}</button>`).join("");
+  const tw=Object.values(W).reduce((a,b)=>a+b,0)||1;
+  $("weights").innerHTML=CRITERIA.map(c=>`<div class="w"><span>${c.label}</span><b>${Math.round(W[c.k]/tw*100)}%</b><input type="range" min="0" max="100" data-w="${c.k}" value="${W[c.k]}"></div>`).join("");
+  $("ranking").innerHTML=rows.map((r,i)=>`<div class="rk ${i===0&&r.eligible?"win":""} ${r.eligible?"":"out"}"><div class="pos">${r.eligible?i+1:"–"}</div>
+    <div><b>${esc(r.name)}</b>${r.eligible&&el.length&&r.tco===Math.min(...el.map(e=>e.tco))?' <span class="pill good">Lowest total cost</span>':''}<div class="sbar"><i style="width:${r.score.toFixed(1)}%"></i></div></div>
+    <div class="num" style="text-align:right"><b style="font-size:1.1rem">${r.eligible?r.score.toFixed(0):"—"}</b><div class="small muted">/100</div></div></div>`).join("");
+  const segs=[["Material","material","#2347ff"],["Transport","transport","#12a4b8"],["Late deliveries","delay","#ff6b35"],["Carbon","carbon","#19b87a"],["Hold-up risk","hold","#7a5cff"]];
+  const mxT=Math.max(...rows.map(r=>r.tco+r.payBenefit))*1.02;
+  $("tcoChart").innerHTML=rows.map(r=>`<div style="margin-bottom:10px;${r.eligible?"":"opacity:.5"}"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${esc(r.name)}</span><b class="num">${eur(r.tco)}</b></div>
+    <div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:#e6ebf5;margin-top:4px">${segs.map(s=>`<div title="${s[0]}: ${eur(r[s[1]])}" style="width:${r[s[1]]/mxT*100}%;background:${s[2]}"></div>`).join("")}</div></div>`).join("")+
+    `<div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.75rem;color:var(--muted)">${segs.map(s=>`<span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${s[2]};margin-right:4px"></span>${s[0]}</span>`).join("")}</div>`;
+  const cheapest=[...el].sort((a,b)=>a.price-b.price)[0];
+  $("bidTake").innerHTML=!win?"No supplier can make the deadline. Move the deadline or invite more bids.":
+    `With <b>${UI.preset||"custom"}</b> priorities, <b>${esc(win.name)}</b> wins (${win.score.toFixed(0)}/100, total cost ${eur(win.tco)}). ${cheapest&&cheapest.name!==win.name?`${esc(cheapest.name)} has the lowest price per m² (€${cheapest.price}) but loses once delivery, minimum order, hold-up risk and the other criteria are counted.`:""} Try "Lowest cost": the winner changes. The right answer depends on what the company values.`;
+  const cols=[["Material","material"],["Transport","transport"],["Late deliveries","delay"],["Carbon","carbon"],["Hold-up","hold"],["Fees","fees"],["Payment terms","payBenefit"],["Total","tco"]];
+  $("tcoTable").innerHTML=`<thead><tr><th>Supplier</th>${cols.map(c=>`<th class="r">${c[0]}</th>`).join("")}<th class="r">per m²</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td>${cols.map(c=>`<td class="r num">${c[1]==="payBenefit"?eur(-r.payBenefit):c[1]==="tco"?"<b>"+eur(r.tco)+"</b>":eur(r[c[1]])}</td>`).join("")}<td class="r num">${eur2(r.tco/P.qty)}</td></tr>`).join("")}</tbody>`;
+
+  /* --- Step 4: risk --- */
+  $("fixedPrice").checked=P.fixedPrice; $("ownMoulds").checked=P.ownMoulds;
+  const top=el.slice(0,3);
+  const sims=top.map((r,i)=>({r,sim:simulate([{s:r,qty:P.qty}],101+i)}));
+  const all=sims.flatMap(x=>[x.sim.p10,x.sim.p90]).concat([P.budget]);
+  const lo=Math.min(...all)*0.97, hi=Math.max(...all)*1.03, X=v=>(v-lo)/(hi-lo)*100;
+  $("riskRange").innerHTML=sims.map(({r,sim})=>`<div style="margin:12px 0 18px"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>${esc(r.name)}</span><span class="${sim.over>.3?"pill bad":sim.over>.1?"pill warn":"pill good"}">${pct(sim.over*100)} chance over budget</span></div>
+    <div style="position:relative;height:22px;margin-top:6px;background:#eef3ff;border-radius:6px">
+      <i style="position:absolute;top:6px;height:10px;left:${X(sim.p10)}%;width:${X(sim.p90)-X(sim.p10)}%;background:${colorOf(r.name)};opacity:.35;border-radius:5px"></i>
+      <i style="position:absolute;top:4px;width:14px;height:14px;border-radius:50%;left:calc(${X(sim.p50)}% - 7px);background:${colorOf(r.name)}"></i>
+      <i style="position:absolute;top:-3px;bottom:-3px;width:2px;left:${X(P.budget)}%;background:var(--bad)"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:.75rem" class="muted num"><span>P10 ${eur(sim.p10)}</span><span>median ${eur(sim.p50)}</span><span>P90 ${eur(sim.p90)}</span></div></div>`).join("")+`<div class="small muted"><span style="display:inline-block;width:10px;height:2px;background:var(--bad);vertical-align:middle"></span> budget ${eur(P.budget)}</div>`;
+  if(sims[0]){
+    const {r,sim}=sims[0], bins=24, mn=Math.min(...sim.out), mx=Math.max(...sim.out), bw=(mx-mn)/bins||1;
+    const h=Array(bins).fill(0); sim.out.forEach(v=>h[Math.min(bins-1,Math.floor((v-mn)/bw))]++);
+    const hm=Math.max(...h), HW=520, HH=150;
+    $("histTitle").textContent="Outcome spread: "+r.name;
+    $("hist").innerHTML=`<svg viewBox="0 0 ${HW} ${HH+22}" width="100%">${h.map((c,i)=>{const x0=mn+i*bw,over=x0>=P.budget;return `<rect x="${i*HW/bins+1}" y="${HH-c/hm*HH}" width="${HW/bins-2}" height="${c/hm*HH}" rx="2" fill="${over?"#ff6b35":"#2347ff"}" opacity=".85"/>`;}).join("")}
+      ${P.budget>mn&&P.budget<mx?`<line x1="${(P.budget-mn)/(mx-mn)*HW}" x2="${(P.budget-mn)/(mx-mn)*HW}" y1="0" y2="${HH}" stroke="#e2471b" stroke-dasharray="4 3"/><text x="${(P.budget-mn)/(mx-mn)*HW+4}" y="12" font-size="11" fill="#e2471b">budget</text>`:""}
+      <text x="0" y="${HH+16}" font-size="10" fill="#5b6785">${eur(mn)}</text><text x="${HW}" y="${HH+16}" font-size="10" text-anchor="end" fill="#5b6785">${eur(mx)}</text></svg>
+      <p class="small muted" style="margin:4px 0 0">The long right tail is rare events: a renegotiation or a supplier failing mid-project.</p>`;
+    $("riskKpis").innerHTML=`<div class="kpi"><small>Expected cost</small><strong>${eur(sim.mean)}</strong></div><div class="kpi"><small>Bad case (P90)</small><strong>${eur(sim.p90)}</strong></div>`;
+    const safest=[...sims].sort((a,b)=>a.sim.p90-b.sim.p90)[0];
+    const keep=[P.fixedPrice,P.ownMoulds]; P.fixedPrice=!keep[0]&&!keep[1]?true:false; P.ownMoulds=!keep[0]&&!keep[1]?true:false;
+    const alt=simulate([{s:r,qty:P.qty}],101); P.fixedPrice=keep[0]; P.ownMoulds=keep[1];
+    const protOn=keep[0]||keep[1], withP=protOn?sim:alt, noP=protOn?alt:sim;
+    const protTxt=`Contract protections (fixed price + owning the moulds) ${withP.mean>noP.mean?`add about ${eur(withP.mean-noP.mean)} to the expected cost`:`lower the expected cost by ${eur(noP.mean-withP.mean)}`} but ${withP.p90<noP.p90?`cut the bad case by ${eur(noP.p90-withP.p90)}`:"don't improve the bad case"}. That's insurance: you pay a little for sure to avoid a big loss that might happen.`;
+    $("riskTake").innerHTML=`For ${esc(r.name)} there's a <b>${pct(sim.over*100)} chance of going over budget</b>, and in a bad case (1 in 10) the slabs cost ${eur(sim.p90)}. ${safest.r.name!==r.name?`${esc(safest.r.name)} has the lowest bad-case cost (${eur(safest.sim.p90)}), so the "best" supplier depends on how much risk the company can stomach. `:""}${protTxt}`;
+  }
+
+  /* --- Step 5: hold-up game --- */
+  const ch=win; document.querySelectorAll(".chosenName").forEach(e=>e.textContent=ch?ch.name:"—");
+  if(ch){
+    const remaining=ch.material*2/3, ask=remaining*P.askPct/100, sw=ch.sw;
+    $("callText").innerHTML=ch.tailored?`<span class="who">Incoming call</span><b>${esc(ch.name)}:</b> "Our cement and energy costs have gone up. We need <b>${P.askPct}% more</b> on the remaining ${Math.round(P.qty*2/3).toLocaleString("en-GB")} m², about <b>${eur(ask)}</b>, or we'll have to pause production next week."`
+      :`<span class="who">Incoming call</span><b>${esc(ch.name)}:</b> "We need ${P.askPct}% more on the remaining slabs (${eur(ask)})." <br><span class="small">But this supplier uses a standard system with no custom moulds, so you could switch quickly. Their threat is weak.</span>`;
+    const opts=[["accept","Accept","Pay the increase and keep building."],["switch","Refuse and switch","Find another supplier, order new moulds, redesign."],["negotiate","Negotiate","Show them our numbers and push back."]];
+    $("choices").innerHTML=opts.map(o=>`<button class="choice ${UI.choice===o[0]?"on":""}" data-choice="${o[0]}"><b>${o[1]}</b><span class="small muted">${o[2]}</span></button>`).join("");
+    const nash=P.share*sw, settle=Math.min(ask,nash);
+    let oc="";
+    if(UI.choice==="accept") oc=`<b>Cost: ${eur(ask)}.</b> Painful, but cheaper than switching (${eur(sw)}). That's exactly why they asked: they know our alternative is worse. ${ask<nash?`They could even have asked for up to ${eur(nash)} before we'd seriously consider walking away.`:""}`;
+    if(UI.choice==="switch") oc=`<b>Cost: ${eur(sw)}.</b> ${sw>ask?`That's ${eur(sw-ask)} more than just paying. Walking away feels strong but costs more, because we're the ones stuck with the bigger loss.`:"Here switching is actually cheaper than paying, because the switching cost is low."}`;
+    if(UI.choice==="negotiate") oc=`<b>Likely outcome: about ${eur(settle)}.</b> With Nash bargaining, the surplus at stake is our switching cost (${eur(sw)}). With bargaining share s = ${P.share}, the supplier can credibly push for up to ${eur(nash)}. ${settle<ask?"We can't do better than that by arguing alone.":"Their ask is well within that range, so arguing alone won't move them much: our leverage is weak because walking away hurts us more than them."} ${!P.ownMoulds&&ch.tailored?`<br><b>Lesson:</b> the time to protect yourself was before signing. Go back to Step 4 and switch on "We own the moulds" to see the exposure drop.`:""}`;
+    $("outcome").innerHTML=oc?`<div class="phone">${oc}</div>`:`<p class="small muted" style="margin:0">Pick a response to see what it costs.</p>`;
+    const bmx=Math.max(sw,ask,nash)*1.05, bar=(l,v,c)=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${l}</span><b class="num">${eur(v)}</b></div><div style="height:12px;background:#e6ebf5;border-radius:6px;overflow:hidden;margin-top:3px"><i style="display:block;height:100%;width:${v/bmx*100}%;background:${c}"></i></div></div>`;
+    $("holdupBars").innerHTML=bar("Our cost of switching supplier",sw,"#2347ff")+bar(`Most they could extract (s × switching cost)`,nash,"#7a5cff")+bar("What they asked for",ask,"#ff6b35");
+  }
+  $("holdupTable").innerHTML=`<thead><tr><th>Supplier</th><th>Moulds</th><th class="r">Switch cost</th><th class="r">Max hold-up</th><th class="r">Expected</th></tr></thead><tbody>${rows.map(r=>`<tr style="${r.eligible?"":"opacity:.55"}"><td>${esc(r.name)}</td><td>${r.tailored?'<span class="pill warn">custom</span>':'<span class="pill good">standard</span>'}</td><td class="r num">${eur(r.sw)}</td><td class="r num">${eur(r.holdMax)}</td><td class="r num"><b>${eur(r.hold)}</b></td></tr>`).join("")}</tbody>`;
+  $("holdTake").innerHTML=ch&&ch.tailored?`Custom moulds give <b>${esc(ch.name)}</b> bargaining power once we're locked in: up to <b>${eur(ch.holdMax)}</b>. Three ways to shrink it: own the moulds (cuts our switching cost), fix the price before production starts, and keep a second supplier qualified (Step 6).`:
+    ch?`Our recommended supplier uses a standard system, so hold-up risk is low. That's a hidden advantage the price alone doesn't show.`:"";
+
+  /* --- Step 6: dual + make/buy --- */
+  $("split").value=P.split; $("splitV").textContent=P.split+"%";
+  const others=el.filter(x=>x!==ch);
+  let sec=others.find(x=>x.name===P.second);
+  if(!sec) sec=(ch&&ch.tailored&&others.find(x=>!x.tailored))||others[0];
+  $("secSel").innerHTML=others.map(o=>`<option ${sec&&o.name===sec.name?"selected":""}>${esc(o.name)}</option>`).join("");
+  if(ch&&sec){
+    const second=sec;
+    const q1=P.qty*P.split/100, q2=P.qty-q1;
+    const single=simulate([{s:ch,qty:P.qty}],101);
+    const dualS=P.split>=100?single:simulate([{s:ch,qty:q1,priceAdj:P.splitPremium/100},{s:second,qty:q2,priceAdj:P.splitPremium/100}],202);
+    const extraMoulds=P.split<100&&second.tailored&&!P.ownMoulds?P.mouldCost:0;
+    if(extraMoulds){dualS.out=dualS.out.map(v=>v+extraMoulds);["mean","p10","p50","p90"].forEach(k=>dualS[k]+=extraMoulds);dualS.over=dualS.out.filter(x=>x>P.budget).length/dualS.out.length;}
+    const sHold=ch.tailored?P.share*ch.sw:0, dHold=P.share*(P.switchWeeks/2)*P.weekCost;
+    $("dualKpis").innerHTML=`<div class="kpi"><small>Expected cost</small><strong>${eur(dualS.mean)}</strong> <em class="${dualS.mean>single.mean?"muted":""}">vs ${eur(single.mean)} single</em></div>
+      <div class="kpi"><small>Bad case (P90)</small><strong>${eur(dualS.p90)}</strong> <em>vs ${eur(single.p90)} single</em></div>
+      <div class="kpi"><small>Max hold-up exposure</small><strong>${eur(P.split<100?dHold:sHold)}</strong> <em>vs ${eur(sHold)} single</em></div>`;
+    const lo2=Math.min(single.p10,dualS.p10)*.98, hi2=Math.max(single.p90,dualS.p90,P.budget)*1.02, X2=v=>(v-lo2)/(hi2-lo2)*100;
+    const rb=(l,s,c)=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:.86rem"><span>${l}</span><span class="small muted">${pct(s.over*100)} chance over budget</span></div><div style="position:relative;height:20px;background:#eef3ff;border-radius:6px;margin-top:4px"><i style="position:absolute;top:5px;height:10px;left:${X2(s.p10)}%;width:${X2(s.p90)-X2(s.p10)}%;background:${c};opacity:.35;border-radius:5px"></i><i style="position:absolute;top:3px;width:14px;height:14px;border-radius:50%;left:calc(${X2(s.p50)}% - 7px);background:${c}"></i><i style="position:absolute;top:-3px;bottom:-3px;width:2px;left:${X2(P.budget)}%;background:var(--bad)"></i></div></div>`;
+    $("dualRange").innerHTML=rb("Single: "+ch.name,single,"#2347ff")+(P.split<100?rb(`Dual: ${P.split}/${100-P.split}`,dualS,"#ff6b35"):"");
+    const better=P.split<100 && (single.p90-dualS.p90) > (dualS.mean-single.mean);
+    $("dualNote").innerHTML=P.split>=100?"Move the slider below 100% to try splitting the order.":
+      `${second.tailored?"":`${esc(second.name)} uses a standard system, so no second set of moulds is needed. `}${second.moq>q2?`Watch out: their minimum order is ${second.moq.toLocaleString("en-GB")} m², more than the ${Math.round(q2).toLocaleString("en-GB")} m² we'd give them, so we'd pay for extra slabs. `:""}Splitting costs about ${eur(dualS.mean-single.mean)} more on average (split-volume premium, coordination${extraMoulds?", and a second set of custom moulds":""}) ${dualS.p90<single.p90?`and cuts the bad case (P90) by ${eur(single.p90-dualS.p90)}, with hold-up exposure down from ${eur(sHold)} to ${eur(dHold)}.`:`and doesn't improve the bad case here.`} ${better?"<b>Verdict: worth it.</b> The bad-case saving is bigger than the extra average cost.":"<b>Verdict: not worth it with these numbers.</b> The extra average cost is bigger than the bad-case saving."}`;
+    UI.dual={single,dualS,better,extraMoulds,sHold,dHold,second};
+  } else { $("dualKpis").innerHTML='<p class="muted">Dual sourcing needs at least two eligible suppliers.</p>'; $("dualRange").innerHTML=""; $("dualNote").innerHTML=""; UI.dual=null; }
+
+  $("uncertainty").value=P.uncertainty; $("uncV").textContent="±"+P.uncertainty+"%";
+  const buy=ch?ch.tco/P.qty:0, F=P.plantFixed, V=P.plantVar, cap=P.plantCap, D=P.demand, u=P.uncertainty/100;
+  const make=d=>F+V*Math.min(d,cap)+buy*Math.max(d-cap,0), buyC=d=>buy*d;
+  const scen=[D*(1-u),D,D*(1+u)], eM=scen.reduce((a,d)=>a+make(d),0)/3, eB=scen.reduce((a,d)=>a+buyC(d),0)/3, be=buy>V?F/(buy-V):Infinity;
+  $("mobKpis").innerHTML=`<div class="kpi"><small>Expected yearly cost – buy</small><strong>${eur(eB)}</strong></div><div class="kpi"><small>Expected yearly cost – own plant</small><strong>${eur(eM)}</strong></div><div class="kpi"><small>Break-even volume</small><strong>${isFinite(be)?Math.round(be).toLocaleString("en-GB")+" m²":"never"}</strong> <em>plant use in a bad year: ${cap?pct(Math.min(scen[0],cap)/cap*100):"–"}</em></div>`;
+  const MW=760,MH=230,L=50,Rr=12,T=14,B=36,xmax=Math.max(cap*1.5,D*(1+u)*1.05,1),pts=60,xs=[...Array(pts+1)].map((_,i)=>xmax*(.15+.85*i/pts));
+  const ymx=Math.max(buy*2.2,10),MX=d=>L+(MW-L-Rr)*d/xmax,MY=v=>T+(MH-T-B)*(1-Math.min(v,ymx)/ymx);
+  const pth=f=>xs.map((d,i)=>(i?"L":"M")+MX(d).toFixed(1)+","+MY(f(d)).toFixed(1)).join("");
+  $("mobChart").innerHTML=`<svg viewBox="0 0 ${MW} ${MH}" width="100%"><rect x="${MX(D*(1-u))}" y="${T}" width="${Math.max(MX(D*(1+u))-MX(D*(1-u)),1)}" height="${MH-T-B}" fill="#e6ebff" opacity=".7" rx="6"/>
+    ${[0,.5,1].map(f=>`<line x1="${L}" x2="${MW-Rr}" y1="${MY(ymx*f)}" y2="${MY(ymx*f)}" stroke="#e6ebf5"/><text x="${L-6}" y="${MY(ymx*f)+4}" font-size="10" text-anchor="end" fill="#5b6785">€${Math.round(ymx*f)}</text>`).join("")}
+    ${[0,.25,.5,.75,1].map(f=>`<text x="${MX(xmax*f)}" y="${MH-B+15}" font-size="10" text-anchor="middle" fill="#5b6785">${Math.round(xmax*f/1000)}k</text>`).join("")}
+    <text x="${(L+MW)/2}" y="${MH-4}" font-size="10" text-anchor="middle" fill="#5b6785">Yearly demand (m²) · shaded = our uncertainty range · cost per m²</text>
+    <path d="${pth(()=>buy)}" fill="none" stroke="#7a5cff" stroke-width="2.5" stroke-dasharray="6 4"/><path d="${pth(d=>make(d)/d)}" fill="none" stroke="#2347ff" stroke-width="2.5"/>
+    ${isFinite(be)&&be<xmax?`<line x1="${MX(be)}" x2="${MX(be)}" y1="${T}" y2="${MH-B}" stroke="#19b87a" stroke-dasharray="3 3"/><text x="${MX(be)+4}" y="${T+12}" font-size="10" fill="#19b87a">break-even</text>`:""}
+    <text x="${MW-Rr-4}" y="${MY(buy)-6}" font-size="11" text-anchor="end" fill="#7a5cff">Buy</text><text x="${MX(xs[5])+6}" y="${MY(make(xs[5])/xs[5])-6}" font-size="11" fill="#2347ff">Own plant</text></svg>`;
+  const dM=eB-eM;
+  $("mobTake").innerHTML=!ch?"Needs an eligible supplier.":dM>0?`<b>Own plant wins</b> by about ${eur(dM)} a year, but only just, and only if demand stays around ${D.toLocaleString("en-GB")} m². In a bad year the plant runs at ${pct(Math.min(scen[0],cap)/cap*100)} and loses money. Push the uncertainty slider right and watch the answer flip.`:
+    `<b>Keep buying.</b> On average it's ${eur(-dM)} a year cheaper. ${D<be?"Expected demand is below break-even.":`Demand is above break-even on average, but with ±${P.uncertainty}% uncertainty the bad years cost more than the good years save.`} Suppliers share spare capacity across many buyers; our own plant can't.`;
+  UI.mob={dM,eM,eB,be,scen};
+
+  /* --- Step 7: report --- */
+  if(ch){
+    const sim=sims[0]?.sim, d=UI.dual, fair=ch.co2<55?scG.total:sc.total, gap=ch.price/fair-1;
+    const batnaGap=second?(ch.tco-second.tco)/P.qty:0; // >0: fallback is cheaper in total
+    const target=Math.min(ch.price, Math.max(fair*1.05, batnaGap>0? ch.price-batnaGap : (ch.price+fair*1.05)/2));
+    const useDual=d&&d.better&&P.split<100;
+    $("repTitle").textContent=`Award to ${ch.name}${useDual?`, with ${d.second.name} as second source`:""}`;
+    $("repLead").textContent=`For ${P.qty.toLocaleString("en-GB")} m² of hollow-core slabs, needed in ${P.deadline} weeks, using "${UI.preset||"custom"}" priorities.`;
+    $("repKpis").innerHTML=`<div class="kpi"><small>Expected total cost</small><strong>${eur(useDual?d.dualS.mean:sim.mean)}</strong></div><div class="kpi"><small>Chance over budget (${eur(P.budget)})</small><strong>${pct((useDual?d.dualS.over:sim.over)*100)}</strong></div><div class="kpi"><small>Target price to negotiate</small><strong>${eur2(target)}/m²</strong> <em>bid €${ch.price}</em></div>`;
+    $("repWhy").innerHTML=[
+      `Scores ${ch.score.toFixed(0)}/100, the highest of ${el.length} eligible bids${rows.some(r=>!r.eligible)?` (${rows.filter(r=>!r.eligible).map(r=>esc(r.name)).join(", ")} can't make the deadline)`:""}.`,
+      `Total cost of ownership ${eur(ch.tco)} (${eur2(ch.tco/P.qty)}/m²), including transport, expected late deliveries, carbon and hold-up risk.`,
+      ch.co2<55?`Lowest embodied carbon (${ch.co2} kg CO₂/m²), useful if the municipality or buyers ask for a low-carbon building.`:`On-time rate of ${ch.ontime}% and lead time of ${ch.lead} weeks fit the schedule.`,
+      `Slabs are a strategic item (Kraljic): worth managing the supplier relationship, not just the price.`
+    ].map(x=>`<li>${x}</li>`).join("");
+    $("repNeg").innerHTML=[
+      `Their price is ${gap>=0?(gap*100).toFixed(0)+"% above":(-gap*100).toFixed(0)+"% below"} our should-cost estimate (${eur2(fair)}/m²). Open at the fair price and aim for about ${eur2(target)}/m² (${((1-target/ch.price)*100).toFixed(0)}% off).`,
+      second?`Our fallback (BATNA) is ${esc(second.name)} at ${eur(second.tco)} total. ${second.tco>ch.tco?`Don't accept increases above ${eur2((second.tco-ch.tco)/P.qty)}/m²; beyond that, switching wins.`:`They are ${eur(ch.tco-second.tco)} cheaper in total, so ask ${esc(ch.name)} to close that gap: about ${eur2(batnaGap)}/m² off.`}`:"No credible fallback: invite more bids before negotiating.",
+      ch.pay<60?`Ask for 60-day payment terms, worth about ${eur(ch.material*P.interest/100*(60-ch.pay)/365)} to us.`:"Payment terms are already favourable.",
+      ch.ontime<95?`Add a late-delivery penalty clause; expected cost of late deliveries is ${eur(ch.delay)}.`:"Reliability is strong; agree delivery windows per floor."
+    ].map(x=>`<li>${x}</li>`).join("");
+    $("repRisk").innerHTML=[
+      ch.tailored?`<b>Hold-up:</b> custom moulds mean they could extract up to ${eur(ch.holdMax)} mid-project. ${P.ownMoulds?"Covered: we own the moulds.":"Negotiate mould ownership before signing."}`:`<b>Hold-up:</b> low, standard system.`,
+      `<b>Price escalation:</b> material costs rose 14.9% in 2022 (CBS). ${P.fixedPrice?"Covered: fixed price agreed.":"Consider a fixed price for the project; the premium is usually smaller than the bad-case escalation."}`,
+      `<b>Bad case:</b> 1 in 10 outcomes cost ${eur(useDual?d.dualS.p90:sim.p90)} or more. ${useDual?"Dual sourcing reduces this.":d&&!d.better?"Dual sourcing was tested and doesn't pay off with these numbers.":""}`
+    ].map(x=>`<li>${x}</li>`).join("");
+    const m=UI.mob;
+    $("repMob").innerHTML=m.dM>0?`Building our own precast plant would save about ${eur(m.dM)} a year at ±${P.uncertainty}% demand uncertainty, but it's a bet on a stable housing pipeline. Recommend a deeper study before committing.`
+      :`Keep buying. With ±${P.uncertainty}% demand uncertainty, our own plant would cost about ${eur(-m.dM)} a year more on average: suppliers spread spare capacity over many buyers (Kranton & Minehart). Revisit if the pipeline becomes more predictable.`;
+  }
+  try{localStorage.setItem("slabLab1",JSON.stringify({P,SUP,W,preset:UI.preset}));}catch(e){}
+}
+
+/* ================= EVENTS ================= */
+function go(i){UI.step=Math.max(0,Math.min(STEP_NAMES.length-1,+i));renderSteps();window.scrollTo({top:0,behavior:"smooth"});}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-go],[data-preset],[data-choice],[data-del],#openDrawer,#closeDrawer,#scrim,#addSup,#resetAll");
+  if(!t) return;
+  if(t.dataset.go!==undefined){go(t.dataset.go);return;}
+  if(t.dataset.preset){W={...PRESETS[t.dataset.preset]};UI.preset=t.dataset.preset;render();return;}
+  if(t.dataset.choice){UI.choice=t.dataset.choice;render();return;}
+  if(t.dataset.del!==undefined){SUP.splice(+t.dataset.del,1);renderDrawer();render();return;}
+  if(t.id==="openDrawer"){renderDrawer();document.body.classList.add("dr");}
+  if(t.id==="closeDrawer"||t.id==="scrim") document.body.classList.remove("dr");
+  if(t.id==="addSup"){SUP.push({name:"New supplier",price:55,lead:7,moq:500,ontime:90,dist:50,co2:70,pay:30,risk:3,tailored:true});renderDrawer();render();}
+  if(t.id==="resetAll"){defaults();renderDrawer();render();}
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.p){P[t.dataset.p]=parseFloat(t.value)||0;render();return;}
+  if(t.dataset.s!==undefined){const s=SUP[+t.dataset.s],f=t.dataset.f;s[f]=f==="tailored"?t.checked:f==="name"?t.value:(parseFloat(t.value)||0);render();return;}
+  if(t.dataset.w){W[t.dataset.w]=parseFloat(t.value);UI.preset="";render();return;}
+  if(t.id==="secSel"){P.second=t.value;render();return;}
+  if(["kImpact","kRisk","split","uncertainty"].includes(t.id)){P[t.id]=parseFloat(t.value);render();return;}
+  if(t.id==="fixedPrice"||t.id==="ownMoulds"){P[t.id]=t.checked;render();}
+});
+document.addEventListener("change",e=>{if(e.target.id==="fixedPrice"||e.target.id==="ownMoulds"){P[e.target.id]=e.target.checked;render();} if(e.target.id==="secSel"){P.second=e.target.value;render();}});
+renderSteps(); render();
+</script>
+</body>
+</html>

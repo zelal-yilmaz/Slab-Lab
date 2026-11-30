@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slab Strategy Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#2347ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slab Lab">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --cobalt:#2347ff; --cobalt-d:#1531c9; --navy:#0e1a3a; --sky:#8fc3ff; --ice:#eef3ff; --white:#fff;
+  --orange:#ff6b35; --mint:#19b87a; --amber:#f2a516; --violet:#7a5cff;
+  --ink:#0e1a3a; --muted:#5b6785; --line:#dfe5f2; --bg:#f6f8fd; --card:#fff;
+  --navy-soft:#e6ebff; --coral:var(--orange); --coral-soft:#fff0ea;
+  --good:var(--mint); --good-soft:#e2f7ee; --warn:#c07c00; --warn-soft:#fff4dc; --bad:#e2471b; --bad-soft:#ffece5;
+  --gold:var(--violet); --gold-soft:#f1edff;
+  --head:"Montserrat",-apple-system,"Segoe UI",sans-serif; --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --r:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);font-size:16px;color:var(--ink);background:var(--bg);line-height:1.55;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.brand{font-family:var(--head);font-weight:900;font-size:1.15rem;letter-spacing:-.02em;white-space:nowrap;color:var(--navy)}
+.brand span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--cobalt);color:#fff;font-size:.95rem;margin-right:8px;vertical-align:-6px}
+.steps{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.steps button{border:none;background:none;padding:7px 12px;border-radius:999px;font-size:.84rem;font-weight:600;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.steps button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ice);font-size:.72rem;color:var(--muted)}
+.steps button.done{color:var(--navy)} .steps button.done b{background:var(--sky);color:var(--navy)}
+.steps button.on{background:var(--cobalt);color:#fff} .steps button.on b{background:#fff;color:var(--cobalt)}
+.gear{border:none;background:var(--ice);border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:600;white-space:nowrap;color:var(--navy)}
+.bar{height:4px;background:var(--ice)}.bar i{display:block;height:100%;background:var(--cobalt);transition:width .4s}
+
+main{max-width:1120px;margin:0 auto;padding:22px 20px 70px}
+.screen{display:none}
+.screen.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen.on{animation:none}.bar i{transition:none}}
+
+/* colour band that opens each step */
+.band{border-radius:28px;padding:38px 40px 36px;margin-bottom:22px;background:var(--cobalt);color:#fff;position:relative;overflow:hidden}
+.band::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.08)}
+.band.navy{background:var(--navy)} .band.sky{background:var(--sky);color:var(--navy)} .band.orange{background:var(--orange)} .band.violet{background:var(--violet)}
+.band .stepno{font-weight:600;font-size:.95rem;opacity:.85;margin:0 0 10px}
+.band h1,.band h2{color:inherit}
+.band .lead{color:inherit;opacity:.9}
+h1,h2{font-family:var(--head);font-weight:900;letter-spacing:-.035em;margin:0 0 14px;line-height:1.02}
+h1{font-size:clamp(2.6rem,6.2vw,4.8rem);max-width:14ch}
+h2{font-size:clamp(2rem,4.4vw,3.3rem);max-width:20ch}
+h3{font-family:var(--head);font-size:1.08rem;font-weight:800;letter-spacing:-.01em;margin:0 0 8px}
+.lead{font-size:1.1rem;max-width:62ch;margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.muted{color:var(--muted)} .small{font-size:.86rem}
+.num{font-variant-numeric:tabular-nums}
+
+/* takeaway: solid block */
+.take{display:block;background:var(--navy);color:#fff;border-radius:var(--r);padding:22px 26px;margin:18px 0}
+.take .ico{display:block;font-family:var(--head);font-weight:800;font-size:.95rem;color:var(--sky);margin-bottom:6px}
+.take p{margin:0;font-size:1.08rem;max-width:70ch}
+.take b{color:var(--sky)}
+.take.light{background:var(--cobalt)} .take.light .ico,.take.light b{color:#fff}
+.course{background:var(--gold-soft);border-radius:16px;padding:14px 16px;font-size:.92rem;margin-top:14px;color:#2b2457}
+.tag{display:inline-block;font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:999px;margin-right:6px}
+.tag.c{background:var(--violet);color:#fff} .tag.x{background:var(--cobalt);color:#fff} .tag.a{background:#e3e6ef;color:var(--muted)}
+
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.btn{border:2px solid var(--line);background:#fff;border-radius:999px;padding:12px 22px;font-weight:700;color:var(--navy)}
+.btn:hover{border-color:var(--sky)}
+.btn.p,.btn.n{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.btn.p:hover,.btn.n:hover{background:var(--cobalt-d);border-color:var(--cobalt-d)}
+.band .btn.p{background:#fff;border-color:#fff;color:var(--cobalt)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 15px;font-size:.88rem;font-weight:600}
+.chip.on{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.pill{display:inline-block;font-size:.74rem;padding:3px 9px;border-radius:999px;white-space:nowrap;font-weight:600}
+.pill.good{background:var(--good-soft);color:#0f7a51} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.navy{background:var(--navy-soft);color:var(--cobalt)}
+
+/* intro */
+.hero{display:grid;grid-template-columns:1.3fr .7fr;gap:28px;align-items:end;position:relative;z-index:1}
+.brief{background:#fff;color:var(--navy);border-radius:var(--r);padding:18px 20px}
+.brief .t{font-family:var(--head);font-weight:800;font-size:1.05rem;margin-bottom:6px}
+.brief div.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.brief div.row:last-child{border:none}
+.brief span{color:var(--muted)}
+.hero .btn.p{margin-top:24px}
+.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.journey div{background:#fff;border-radius:16px;padding:14px;font-size:.9rem;font-weight:500}
+.journey b{display:block;font-family:var(--head);font-weight:900;font-size:1.8rem;color:var(--cobalt);line-height:1}
+.journey div:nth-child(3n+2) b{color:var(--orange)} .journey div:nth-child(3n) b{color:var(--violet)}
+
+/* kraljic */
+.kr{position:relative;aspect-ratio:1/1;max-width:440px;width:100%;margin:0 auto}
+.kr .q{position:absolute;width:50%;height:50%;padding:12px;font-size:.78rem;color:var(--muted)}
+.kr .q strong{display:block;color:var(--navy);font-family:var(--head);font-weight:800;font-size:1rem}
+.kr .dot{position:absolute;transform:translate(-50%,50%);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:.74rem;white-space:nowrap;font-weight:500}
+.kr .dot.me{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700;z-index:2}
+.axis{font-size:.78rem;color:var(--muted);text-align:center;margin-top:8px}
+.w{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;font-size:.92rem}
+.w input{grid-column:1/span 2;width:100%;accent-color:var(--cobalt)}
+.w b{color:var(--cobalt);font-variant-numeric:tabular-nums;font-family:var(--head);font-weight:800}
+details summary{cursor:pointer;font-weight:700;color:var(--cobalt)}
+
+/* suppliers */
+.sup{border-radius:var(--r);padding:16px;background:#fff;border:1px solid var(--line);position:relative}
+.sup .av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-family:var(--head);font-weight:900;margin-bottom:10px}
+.sup h4{margin:0 0 6px;font-family:var(--head);font-weight:800;font-size:1rem;letter-spacing:-.01em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px;font-size:.84rem}
+.stats div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.stats span{color:var(--muted)}
+/* ranking */
+.rank{display:grid;gap:8px}
+.rk{display:grid;grid-template-columns:42px 1fr 60px;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 16px}
+.rk .pos{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-family:var(--head);font-weight:900;font-size:1.2rem;background:var(--ice);color:var(--cobalt)}
+.rk.win{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.rk.win .pos{background:#fff;color:var(--cobalt)}
+.rk.win .muted{color:rgba(255,255,255,.8)}
+.rk.out{opacity:.5}
+.rk .num b{font-family:var(--head);font-weight:900;font-size:1.5rem!important}
+.sbar{height:8px;background:var(--ice);border-radius:999px;overflow:hidden;margin-top:7px}.sbar i{display:block;height:100%;background:var(--cobalt);border-radius:999px}
+.rk.win .sbar{background:rgba(255,255,255,.25)} .rk.win .sbar i{background:#fff}
+.rk.win .pill.good{background:rgba(255,255,255,.2);color:#fff}
+/* tables */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:.78rem;color:var(--muted);font-weight:600;white-space:nowrap}
+td.r,th.r{text-align:right}
+/* hold-up event */
+.event{background:var(--orange);border-radius:28px;padding:22px;color:#fff}
+.phone{background:#fff;color:var(--navy);border-radius:18px;padding:16px 18px;margin:0 0 12px;font-size:1rem}
+.phone .who{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px;font-weight:600}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.choice{text-align:left;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:18px;padding:14px}
+.choice:hover{border-color:#fff}
+.choice .muted{color:rgba(255,255,255,.85)}
+.choice.on{background:#fff;color:var(--navy);border-color:#fff} .choice.on .muted{color:var(--muted)}
+.choice b{display:block;font-family:var(--head);font-weight:800;margin-bottom:2px}
+.event > p.small{color:rgba(255,255,255,.9)!important}
+.toggle{display:flex;gap:10px;align-items:flex-start;padding:14px;border:2px solid var(--line);border-radius:18px;background:#fff;font-size:.92rem}
+.toggle input{margin-top:3px;accent-color:var(--cobalt);width:18px;height:18px}
+/* kpis */
+.kpi{background:var(--ice);border-radius:18px;padding:16px}
+.kpi small{display:block;color:var(--muted);font-size:.8rem;margin-bottom:2px;font-weight:500}
+.kpi strong{font-family:var(--head);font-weight:900;font-size:1.75rem;letter-spacing:-.03em;line-height:1.15;color:var(--navy)}
+.kpi em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.grid3 .kpi:first-child{background:var(--cobalt)} .grid3 .kpi:first-child *{color:#fff} .grid3 .kpi:first-child small,.grid3 .kpi:first-child em{color:rgba(255,255,255,.8)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(14,26,58,.45);z-index:40;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:#fff;z-index:50;transform:translateX(100%);transition:transform .25s;overflow-y:auto;padding:22px 22px 40px;border-radius:24px 0 0 24px}
+body.dr .scrim{display:block} body.dr .drawer{transform:none}
+.drawer h2{font-size:1.8rem}
+.drawer h3{margin:22px 0 8px;font-size:1rem;color:var(--cobalt)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{font-size:.8rem;color:var(--muted);display:block}
+.fields input,.supedit input,select{width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:12px;font-size:.92rem;margin-top:3px;background:#fff}
+.supedit input{min-width:62px;padding:6px 7px;font-size:.85rem}
+.supedit td:first-child input{min-width:150px}
+.supedit input[type=checkbox]{width:18px;height:18px;accent-color:var(--cobalt)}
+/* report */
+.report ul{margin:6px 0 0;padding-left:20px}
+.report li{margin-bottom:7px}
+.src li{font-size:.86rem;margin-bottom:4px}
+footer{max-width:1120px;margin:0 auto;padding:0 20px 34px;color:var(--muted);font-size:.82rem}
+@media (max-width:760px){.hero{grid-template-columns:1fr}.band{padding:28px 22px;border-radius:22px}.fields{grid-template-columns:1fr}}
+@media print{.top,.nav,.drawer,.scrim,.noprint{display:none!important}.screen{display:none!important}#s7{display:block!important}body{background:#fff}.band{border-radius:0}}
+</style>
+
+<style>
+.wrap{display:grid;gap:20px}
+.stage{display:none}.stage.on{display:block;animation:fade .35s ease}
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.sc{position:relative;text-align:left;border:2px solid var(--line);background:#fff;border-radius:18px;padding:14px;color:var(--ink)}
+.sc:hover{border-color:var(--sky)}
+.sc.main{border-color:var(--cobalt);background:var(--cobalt);color:#fff}
+.sc.main .muted{color:rgba(255,255,255,.8)}
+.sc.main .pill{background:rgba(255,255,255,.2);color:#fff}
+.sc[disabled]{opacity:.45;cursor:not-allowed}
+.sc h4{margin:0 0 4px;font-family:var(--head);font-weight:800;font-size:.98rem;letter-spacing:-.01em}
+.sc .st{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:.8rem;margin-top:8px}
+.sc .st span{display:flex;justify-content:space-between}
+.clauses{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.cl{text-align:left;border:2px solid var(--line);background:#fff;border-radius:18px;padding:14px 16px;color:var(--ink)}
+.cl.on{border-color:var(--cobalt);background:var(--navy-soft)}
+.cl b{display:block;font-family:var(--head);font-weight:800;margin-bottom:3px}
+.cl .sw{float:right;width:38px;height:22px;border-radius:999px;background:#d6dcea;position:relative;margin-left:8px}
+.cl .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.cl.on .sw{background:var(--cobalt)} .cl.on .sw::after{left:19px}
+.plancard{background:var(--navy);color:#fff;border-radius:28px;padding:24px 26px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}
+.plancard .big{font-family:var(--head);font-weight:900;font-size:2.2rem;letter-spacing:-.035em;line-height:1}
+.plancard small{opacity:.8}
+.plancard .btn.p{background:#fff;border-color:#fff;color:var(--cobalt);font-size:1.05rem;padding:14px 26px}
+.game{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start}
+.bldg{background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px}
+.floors{display:flex;flex-direction:column-reverse;gap:5px;margin:10px 0 14px}
+.fl{height:26px;border-radius:7px;border:2px dashed #cfd7ea;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:.75rem;color:var(--muted);font-weight:600}
+.fl.done{background:var(--cobalt);border:2px solid var(--cobalt);color:#fff;animation:pop .35s ease}
+.fl.now{border-color:var(--orange);color:var(--orange)}
+@keyframes pop{from{transform:translateY(-10px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.fl.done{animation:none}}
+.meter{height:14px;background:var(--ice);border-radius:999px;overflow:hidden;position:relative;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--cobalt);border-radius:999px;transition:width .4s}
+.meter.over i{background:var(--orange)}
+.meter .bl{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--navy)}
+.feed{display:grid;gap:8px;max-height:520px;overflow-y:auto;padding-right:4px}
+.ev{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:74px 1fr auto;gap:10px;align-items:center;font-size:.92rem}
+.ev .wk{font-family:var(--head);font-weight:900;color:var(--cobalt);font-size:.95rem;white-space:nowrap}
+.ev .amt{font-family:var(--head);font-weight:800;white-space:nowrap}
+.ev.bad{border-color:#ffd3c2;background:var(--coral-soft)} .ev.bad .amt{color:var(--bad)}
+.ev.good .amt{color:#0f7a51}
+.ev.info .amt{color:var(--muted)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.modal{position:fixed;inset:0;background:rgba(14,26,58,.55);z-index:60;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.on{display:flex}
+.mbox{background:var(--orange);color:#fff;border-radius:28px;padding:24px;max-width:640px;width:100%}
+.mbox h2{font-size:clamp(1.6rem,3.5vw,2.2rem);margin-bottom:10px}
+.mbox .phone{margin-bottom:14px}
+.mbox .choice{border-color:rgba(255,255,255,.6)}
+.mbox .choice small{display:block;opacity:.9;margin-top:4px}
+.mbox .hint{font-size:.85rem;opacity:.95;margin-top:12px}
+.result{background:var(--cobalt);color:#fff;border-radius:28px;padding:26px 28px}
+.result .big{font-family:var(--head);font-weight:900;font-size:clamp(2.4rem,5vw,3.6rem);letter-spacing:-.04em;line-height:1}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.quad div{border-radius:14px;padding:12px;background:var(--ice);font-size:.86rem;color:var(--muted)}
+.quad div b{display:block;font-family:var(--head);font-weight:800;color:var(--navy);font-size:.95rem}
+.quad div.on{background:var(--navy);color:rgba(255,255,255,.85)} .quad div.on b{color:#fff}
+.lessons li{margin-bottom:8px}
+@media (max-width:820px){.game{grid-template-columns:1fr}.plancard{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div class="brand"><span>S</span>Slab Strategy Simulator</div>
+  <div style="flex:1"></div>
+  <a class="gear" href="index.html" style="text-decoration:none">Case study</a>
+  <a class="gear" href="calculator.html" style="text-decoration:none">Calculator</a>
+</div></div>
+<main class="wrap">
+
+<!-- ============ STAGE 1: PLAN ============ -->
+<section class="stage on" id="plan">
+  <div class="band"><p class="stepno">Build your plan</p>
+    <h1 style="max-width:16ch">Can you deliver 8 floors on budget?</h1>
+    <p class="lead">You're buying <b id="qtyTxt"></b> m² of floor slabs. Pick a supplier, decide whether to split the order, and choose which contract clauses to pay for. Then run the project and see what the next 8 weeks throw at you.</p>
+  </div>
+  <div class="card"><h3>1. Main supplier</h3><p class="small muted" style="margin-top:-4px">Tap a card. Suppliers who can't deliver in time are greyed out.</p><div class="picker" id="mainPick"></div></div>
+  <div class="card"><h3>2. Backup supplier (optional)</h3>
+    <div class="grid2" style="align-items:end">
+      <div class="fld"><label class="small muted">Backup<select id="backup" style="width:100%;padding:10px;border:2px solid var(--line);border-radius:12px;margin-top:4px;background:#fff"></select></label></div>
+      <div class="w" id="splitWrap"><span>Share to main supplier</span><b id="splitV"></b><input type="range" id="split" min="50" max="95" step="5"></div>
+    </div>
+    <p class="small muted" style="margin:8px 0 0">A qualified backup weakens a locked-in supplier's bargaining power and covers you if one fails (FGE Lectures 4 & 5), but splitting volume costs a price premium and coordination.</p>
+  </div>
+  <div class="card"><h3>3. Contract clauses</h3><div class="clauses" id="clauses"></div></div>
+  <div class="plancard">
+    <div><small>Plan cost before surprises</small><div class="big" id="baseCost"></div><small id="baseNote"></small></div>
+    <button class="btn p" id="runBtn">Run the project</button>
+  </div>
+</section>
+
+<!-- ============ STAGE 2: RUN ============ -->
+<section class="stage" id="run">
+  <div class="game">
+    <div class="bldg">
+      <h3 style="margin:0">Your building</h3>
+      <div class="floors" id="floors"></div>
+      <div class="small muted">Spent so far</div>
+      <div style="font-family:var(--head);font-weight:900;font-size:1.7rem;letter-spacing:-.03em" id="spent"></div>
+      <div class="meter" id="meter"><i></i><span class="bl" id="budgetLine"></span></div>
+      <div class="small muted" style="margin-top:6px">Budget <b id="budgetTxt"></b></div>
+    </div>
+    <div>
+      <div class="controls"><button class="btn n" id="play">Pause</button><button class="btn" id="stepBtn">Next week</button><button class="btn" id="skip">Skip to the end</button></div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STAGE 3: RESULTS ============ -->
+<section class="stage" id="res">
+  <div class="result" id="resHero"></div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h3>Where the money went</h3><div id="breakdown"></div></div>
+    <div class="card"><h3>Strategy or luck?</h3><p class="small muted" style="margin-top:-4px">We replayed your plan and the model's recommended plan 1,000 times each. Cost only: the model's pick also weighs carbon and reliability.</p><div id="mc"></div><div class="quad" id="quad"></div></div>
+  </div>
+  <div class="card"><h3>What this run taught</h3><ul class="lessons" id="lessons"></ul></div>
+  <div class="nav"><button class="btn" id="again">Same plan, new luck</button><button class="btn n" id="change">Change my plan</button></div>
+</section>
+</main>
+<footer>Slab Strategy Simulator, a portfolio project by Zelal Yılmaz. Suppliers are fictional and figures illustrative. Theory: Firms in the Global Economy (Erasmus), Lectures 4 and 5. Price volatility: CBS 85728NED.</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="mbox" id="mbox"></div></div>
+
+<script>
+
+/* ================= DATA ================= */
+const DEF_SUP = [
+  {name:"Maasbeton Precast",       price:58, lead:6,  moq:500,  ontime:92, dist:25,  co2:70, pay:30, risk:2, tailored:true},
+  {name:"Delta Prefab Systems",    price:54, lead:8,  moq:1000, ontime:85, dist:60,  co2:75, pay:60, risk:3, tailored:false},
+  {name:"Rijnland Green Concrete", price:63, lead:7,  moq:800,  ontime:95, dist:70,  co2:45, pay:30, risk:2, tailored:true},
+  {name:"Kempen Elements",         price:49, lead:10, moq:2000, ontime:80, dist:140, co2:80, pay:45, risk:4, tailored:false},
+  {name:"Noordzee Bouwsystemen",   price:52, lead:5,  moq:3000, ontime:88, dist:95,  co2:72, pay:30, risk:3, tailored:true}
+];
+const FIELD_GROUPS = [
+  ["The project", [
+    ["qty","Quantity needed (m²)",2400],["deadline","Weeks until needed on site",9],["perTruck","m² per truck",90],
+    ["kmCost","Transport € per truck-km",2.5],["latePenalty","Cost of one late delivery (€)",2500],["carbonPrice","Carbon price (€/t CO₂)",80],
+    ["interest","Cost of capital (%/yr)",6],["budget","Budget for slabs (€)",180000]]],
+  ["Should-cost (per m² of slab)", [
+    ["scConcrete","Concrete (m³ per m²)",0.13],["scConcretePrice","Concrete price (€/m³)",140],["scSteel","Prestressing steel (kg/m²)",4],
+    ["scSteelPrice","Steel price (€/kg)",1.5],["scEnergy","Energy & curing (€/m²)",2],["scLabour","Labour (hours/m²)",0.15],
+    ["scLabourRate","Labour rate (€/hour)",55],["scOverhead","Plant overhead & depreciation (€/m²)",8],["scMargin","Fair margin (%)",12],
+    ["scGreen","Low-carbon concrete premium (%)",25]]],
+  ["Risk", [
+    ["escMean","Material price change (%/yr, mean)",4.7],["escSd","Material price change (sd)",5.4],["months","Delivery period (months)",6],
+    ["fixedPremium","Fixed-price premium (%)",2],["mouldFee","Mould ownership fee (€)",5000]]],
+  ["Hold-up", [
+    ["mouldCost","New custom moulds (€)",35000],["redesign","Redesign fees (€)",15000],["switchWeeks","Delay if we switch (weeks)",4],
+    ["weekCost","Site overhead per week (€)",12000],["share","Supplier bargaining share s (0–1)",0.5],["renegProb","Chance of renegotiation (%)",20],
+    ["askPct","Price increase demanded in the call (%)",10]]],
+  ["Dual sourcing", [["splitPremium","Price premium on split volume (%)",3],["coordCost","Extra coordination cost (€)",6000]]],
+  ["Own plant (yearly)", [
+    ["plantFixed","Fixed cost per year (€)",1400000],["plantVar","Variable cost (€/m²)",45],["plantCap","Capacity (m²/yr)",60000],["demand","Expected demand (m²/yr)",50000]]]
+];
+const CRITERIA = [
+  {k:"tco",label:"Total cost",better:"low"},{k:"lead",label:"Lead time",better:"low"},{k:"ontime",label:"Reliability",better:"high"},
+  {k:"co2",label:"Low carbon",better:"low"},{k:"risk",label:"Supplier risk",better:"low"},{k:"pay",label:"Payment terms",better:"high"}];
+const PRESETS = {
+  "Balanced":{tco:40,lead:10,ontime:20,co2:15,risk:10,pay:5},
+  "Lowest cost":{tco:65,lead:5,ontime:15,co2:5,risk:5,pay:5},
+  "Sustainability":{tco:30,lead:5,ontime:15,co2:40,risk:5,pay:5},
+  "Schedule first":{tco:30,lead:25,ontime:30,co2:5,risk:10,pay:0}};
+const FAIL = [0.01,0.02,0.04,0.07,0.10];
+const COLORS = ["#2347ff","#ff6b35","#19b87a","#7a5cff","#0e1a3a","#12a4b8","#e8549a"];
+const CBS = {years:[2018,2019,2020,2021,2022,2023,2024,2025,"Oct '26"], mat:[90.4,92.9,93.0,100,115.0,122.7,121.9,123.9,131.5], lab:[92.6,95.0,98.8,100,102.9,107.5,114.7,121.6,128.3]};
+const STEP_NAMES = ["Intro","Category","Fair price","Bids","Risk","Hold-up","Strategy","Report"];
+
+let P = {}, SUP = [], W = {}, UI = {step:0, preset:"Balanced", choice:null};
+function defaults(){
+  P = {}; FIELD_GROUPS.forEach(g=>g[1].forEach(f=>P[f[0]]=f[2]));
+  P.fixedPrice=false; P.ownMoulds=false; P.split=70; P.second=""; P.uncertainty=40; P.kImpact=82; P.kRisk=72;
+  SUP = JSON.parse(JSON.stringify(DEF_SUP)); W = {...PRESETS.Balanced}; UI.preset="Balanced"; UI.choice=null;
+}
+defaults();
+try{ const s=JSON.parse(localStorage.getItem("slabLab1")); if(s&&s.P&&s.SUP){P={...P,...s.P};SUP=s.SUP;W=s.W;UI.preset=s.preset||"";} }catch(e){}
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const eur=n=>(n<0?"−":"")+"€"+Math.round(Math.abs(n)).toLocaleString("en-GB");
+const eur2=n=>"€"+n.toFixed(2);
+const pct=n=>Math.round(n)+"%";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const initials=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function normal(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function quant(a,q){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))];}
+
+/* ================= MODEL ================= */
+function shouldCost(green){
+  const conc=P.scConcrete*P.scConcretePrice*(green?1+P.scGreen/100:1);
+  const parts=[["Concrete",conc],["Steel strand",P.scSteel*P.scSteelPrice],["Energy & curing",P.scEnergy],["Labour",P.scLabour*P.scLabourRate],["Overhead",P.scOverhead]];
+  const sub=parts.reduce((a,p)=>a+p[1],0);
+  parts.push(["Margin",sub*P.scMargin/100]);
+  const total=parts.reduce((a,p)=>a+p[1],0);
+  const matShare=(parts[0][1]+parts[1][1]+parts[2][1])/sub;
+  return {parts,total,matShare};
+}
+function switchCost(tailored){
+  if(!tailored) return 2*P.weekCost; // standard system: short delay only
+  return (P.ownMoulds?0:P.mouldCost)+P.redesign+P.switchWeeks*P.weekCost;
+}
+function bidCosts(s, qty, priceAdj=0){
+  const effPrice=s.price*(1+priceAdj)*(P.fixedPrice?1+P.fixedPremium/100:1);
+  const bought=Math.max(qty,s.moq), trips=Math.ceil(bought/Math.max(P.perTruck,1));
+  const material=effPrice*bought, transport=trips*s.dist*2*P.kmCost;
+  const delay=trips*(1-Math.min(s.ontime,100)/100)*P.latePenalty;
+  const carbonT=bought*s.co2/1000, carbon=carbonT*P.carbonPrice;
+  const payBenefit=material*P.interest/100*s.pay/365;
+  const sw=switchCost(s.tailored), holdMax=s.tailored?P.share*sw:0, hold=holdMax*P.renegProb/100;
+  const fees=(P.ownMoulds&&s.tailored?P.mouldFee:0);
+  return {effPrice,bought,trips,material,transport,delay,carbonT,carbon,payBenefit,sw,holdMax,hold,fees,
+          tco:material+transport+delay+carbon+hold+fees-payBenefit};
+}
+function evaluate(){
+  const rows=SUP.map((s,i)=>{const c=bidCosts(s,P.qty);return {...s,i,...c,eligible:s.lead<=P.deadline,moqIssue:s.moq>P.qty};});
+  const el=rows.filter(r=>r.eligible), tot=Object.values(W).reduce((a,b)=>a+b,0)||1;
+  CRITERIA.forEach(c=>{const v=el.map(r=>r[c.k]),mn=Math.min(...v),mx=Math.max(...v);
+    rows.forEach(r=>{let sc=mx===mn?100:(c.better==="low"?(mx-r[c.k])/(mx-mn):(r[c.k]-mn)/(mx-mn))*100;r["s_"+c.k]=r.eligible?sc:0;});});
+  rows.forEach(r=>r.score=r.eligible?CRITERIA.reduce((a,c)=>a+r["s_"+c.k]*W[c.k]/tot,0):0);
+  rows.sort((a,b)=>(b.eligible-a.eligible)||(b.score-a.score));
+  return rows;
+}
+function simulate(parts, seed, N=2000){
+  // parts: [{s, qty, priceAdj}], dual if 2 parts
+  const r=rng(seed), out=[];
+  const dual=parts.length>1;
+  const base=parts.map(p=>({p,c:bidCosts(p.s,p.qty,p.priceAdj||0)}));
+  const sc=shouldCost(false);
+  for(let n=0;n<N;n++){
+    let cost=dual?P.coordCost:0;
+    let esc=P.fixedPrice?0:(P.escMean+P.escSd*normal(r))/100*P.months/12;
+    base.forEach(({p,c})=>{
+      cost+=c.material+c.transport+c.carbon+c.fees-c.payBenefit;
+      let late=0;const pl=1-Math.min(p.s.ontime,100)/100;for(let t=0;t<c.trips;t++) if(r()<pl) late++;
+      cost+=late*P.latePenalty;
+      cost+=c.material*sc.matShare*esc;
+      const sw=dual?(P.switchWeeks/2)*P.weekCost:c.sw;
+      if(p.s.tailored && r()<P.renegProb/100) cost+=P.share*sw;
+      if(r()<FAIL[Math.min(Math.max(Math.round(p.s.risk),1),5)-1]) cost+=dual?(P.switchWeeks/2)*P.weekCost:c.sw;
+    });
+    out.push(cost);
+  }
+  const mean=out.reduce((a,b)=>a+b,0)/N;
+  return {out,mean,p10:quant(out,.1),p50:quant(out,.5),p90:quant(out,.9),over:out.filter(x=>x>P.budget).length/N};
+}
+
+
+/* ================= SIMULATOR ================= */
+if(P.bufferCost===undefined) P.bufferCost=4000;
+if(P.bufferCut===undefined) P.bufferCut=70;
+const WEEKS=8, TALK_FAIL=0.3;
+let PLAN={primary:null,backup:null,split:70,fixedPrice:false,ownMoulds:false,buffer:false};
+let RUN=null, timer=null, playing=true, BENCH=null;
+
+function eligibleIdx(){return SUP.map((s,i)=>i).filter(i=>SUP[i].lead<=P.deadline);}
+function modelPick(){const rows=evaluate().filter(r=>r.eligible);return rows.length?SUP.findIndex(s=>s.name===rows[0].name):null;}
+function buildParts(plan){
+  const dual=plan.backup!=null && plan.backup!==plan.primary;
+  const parts=[{s:SUP[plan.primary],share:dual?plan.split/100:1,role:"main"}];
+  if(dual) parts.push({s:SUP[plan.backup],share:1-plan.split/100,role:"backup"});
+  parts.forEach(p=>{p.qty=P.qty*p.share;p.bought=Math.max(p.qty,p.s.moq);p.trips=Math.max(1,Math.ceil(p.bought/P.perTruck));
+    p.price=p.s.price*(dual?1+P.splitPremium/100:1)*(plan.fixedPrice?1+P.fixedPremium/100:1);p.material=p.price*p.bought;
+    p.perTrip=p.material/p.trips;p.transTrip=p.s.dist*2*P.kmCost;p.failed=false;});
+  return {parts,dual};
+}
+function switchCostFor(plan,s,dual){
+  if(dual) return (P.switchWeeks/2)*P.weekCost;
+  if(!s.tailored) return 2*P.weekCost;
+  return (plan.ownMoulds?0:P.mouldCost)+P.redesign+P.switchWeeks*P.weekCost;
+}
+function upfrontFees(plan,parts,dual){
+  const f=[];
+  if(plan.ownMoulds) parts.forEach(p=>{if(p.s.tailored) f.push(["Mould ownership fee ("+p.s.name+")",P.mouldFee]);});
+  if(plan.buffer) f.push(["Buffer stock: storage and handling on site",P.bufferCost]);
+  if(dual){f.push(["Coordinating two suppliers",P.coordCost]); if(parts[1].s.tailored&&!plan.ownMoulds) f.push(["Second set of custom moulds for the backup",P.mouldCost]);}
+  return f;
+}
+function baseCost(plan){
+  const {parts,dual}=buildParts(plan); let c=0;
+  parts.forEach(p=>{c+=p.material+p.trips*p.transTrip+p.trips*(1-p.s.ontime/100)*P.latePenalty*(plan.buffer?1-P.bufferCut/100:1)
+    +(P.carbonInTco!==false?p.bought*p.s.co2/1000*P.carbonPrice:0)-p.material*P.interest/100*p.s.pay/365;});
+  upfrontFees(plan,parts,dual).forEach(f=>c+=f[1]);
+  return c;
+}
+class Run{
+  constructor(plan,seed){
+    this.plan=plan;this.r=rng(seed);const b=buildParts(plan);this.parts=b.parts;this.dual=b.dual;
+    this.week=0;this.done=false;this.pending=null;this.log=[];this.flags={};
+    this.c={material:0,transport:0,late:0,escalation:0,holdup:0,failure:0,fees:0,carbon:0,payBenefit:0};
+    upfrontFees(plan,this.parts,this.dual).forEach(f=>{this.c.fees+=f[1];this.add(0,f[0],f[1],"info");});
+  }
+  add(w,text,amt,kind){this.log.push({w,text,amt,kind});}
+  total(){const c=this.c;return c.material+c.transport+c.late+c.escalation+c.holdup+c.failure+c.fees+c.carbon-c.payBenefit;}
+  step(){ if(this.done||this.pending) return; this.phaseA(); if(!this.pending) this.finishWeek(); }
+  phaseA(){
+    const w=this.week, r=this.r; let n=0,late=0,lc=0;
+    this.parts.forEach(p=>{const k=Math.floor((w+1)*p.trips/WEEKS)-Math.floor(w*p.trips/WEEKS);
+      for(let i=0;i<k;i++){n++;this.c.material+=p.perTrip;this.c.transport+=p.transTrip;
+        if(r()<1-p.s.ontime/100){late++;const x=P.latePenalty*(this.plan.buffer?1-P.bufferCut/100:1);lc+=x;this.c.late+=x;}}});
+    this.add(w+1,`Floor ${w+1}: ${n} truck${n===1?"":"s"} delivered${late?`, ${late} late${this.plan.buffer?" (buffer stock absorbed most of it)":""}`:", all on time"}`,lc,late?"bad":"good");
+    if(late) this.flags.late=true;
+    if(w===2){
+      if(this.plan.fixedPrice){this.add(w+1,"Material price index updated, but your fixed-price contract protects you",0,"good");this.flags.fixedHelped=true;}
+      else{const esc=(P.escMean+P.escSd*normal(r))/100*P.months/12, ms=shouldCost(false).matShare;
+        const x=this.parts.reduce((a,p)=>a+p.material,0)*ms*esc*0.75; this.c.escalation+=x;
+        this.add(w+1,`Material prices moved ${esc>=0?"+":""}${(esc*100).toFixed(1)}% (CBS-style index update) on the remaining deliveries`,x,x>0?"bad":"good"); if(x>0) this.flags.esc=true;}
+    }
+    if(w===3){
+      const p=this.parts.find(p=>p.role==="main"&&p.s.tailored&&!p.failed);
+      const sw=p?switchCostFor(this.plan,p.s,this.dual):0, fullSw=P.mouldCost+P.redesign+P.switchWeeks*P.weekCost;
+      // less leverage (lower switching cost) -> a hold-up attempt is less likely (FGE Lecture 4)
+      if(p && r()<P.renegProb/100*Math.min(1,sw/fullSw)){
+        this.pending={p,ask:p.material*0.5*P.askPct/100,sw}; this.flags.holdup=true;
+      }
+    }
+  }
+  decide(choice,auto){
+    const {p,ask,sw}=this.pending, w=this.week+1;
+    if(choice==="accept"){this.c.holdup+=ask;this.add(w,`You accepted ${p.s.name}'s price increase`,ask,"bad");}
+    if(choice==="negotiate"){const x=P.share*ask;this.c.holdup+=x;this.add(w,`Negotiated: the increase was split by bargaining power (s = ${P.share})`,x,"bad");
+      if(this.r()<TALK_FAIL){this.c.holdup+=P.weekCost;this.add(w,"Talks dragged on and production paused for a week",P.weekCost,"bad");}}
+    if(choice==="switch"){this.c.failure+=sw;this.add(w,this.dual?`Switched the remaining volume to your backup`:`Switched supplier: new moulds, redesign and delay`,sw,"bad");p.failed=true;this.flags.switched=true;}
+    this.pending=null; this.finishWeek();
+  }
+  autoChoice(){const {ask,sw}=this.pending; const o={accept:ask,negotiate:P.share*ask+TALK_FAIL*P.weekCost,switch:sw}; return Object.keys(o).sort((a,b)=>o[a]-o[b])[0];}
+  finishWeek(){
+    const w=this.week;
+    this.parts.forEach(p=>{ if(p.failed) return;
+      const pf=FAIL[Math.min(Math.max(Math.round(p.s.risk),1),5)-1]/WEEKS;
+      if(this.r()<pf){p.failed=true;const x=switchCostFor(this.plan,p.s,this.dual);this.c.failure+=x;this.flags.fail=true;
+        this.add(w+1,`${p.s.name} went bust. ${this.dual?"Your backup scaled up":"Emergency switch to another supplier"}`,x,"bad");}});
+    this.week++;
+    if(this.week>=WEEKS){
+      this.parts.forEach(p=>{if(P.carbonInTco!==false) this.c.carbon+=p.bought*p.s.co2/1000*P.carbonPrice; this.c.payBenefit+=p.material*P.interest/100*p.s.pay/365;});
+      this.add(WEEKS,"Handover. Carbon cost and payment-terms benefit settled",this.c.carbon-this.c.payBenefit,"info");
+      this.done=true;
+    }
+  }
+}
+function simMany(plan,N,seed){
+  const out=[];for(let i=0;i<N;i++){const R=new Run(plan,seed+i*7919);while(!R.done){R.step();if(R.pending) R.decide(R.autoChoice(),true);}out.push(R.total());}
+  const mean=out.reduce((a,b)=>a+b,0)/N;return {mean,p10:quant(out,.1),p50:quant(out,.5),p90:quant(out,.9),over:out.filter(x=>x>P.budget).length/N};
+}
+
+/* ---------------- UI: plan ---------------- */
+function renderPlan(){
+  const el=eligibleIdx(); if(PLAN.primary==null||!el.includes(PLAN.primary)) PLAN.primary=modelPick();
+  $("qtyTxt").textContent=P.qty.toLocaleString("en-GB");
+  $("mainPick").innerHTML=SUP.map((s,i)=>{const ok=el.includes(i);return `<button class="sc ${PLAN.primary===i?"main":""}" data-main="${i}" ${ok?"":"disabled"} aria-pressed="${PLAN.primary===i}">
+    <h4>${esc(s.name)}</h4><div>${s.tailored?'<span class="pill navy">Custom moulds</span>':'<span class="pill good">Standard system</span>'} ${ok?"":'<span class="pill bad">Too slow</span>'}</div>
+    <div class="st"><span><span class="muted">Price</span><b>€${s.price}</b></span><span><span class="muted">Lead</span><b>${s.lead} wk</b></span><span><span class="muted">On time</span><b>${s.ontime}%</b></span><span><span class="muted">Risk</span><b>${s.risk}/5</b></span></div></button>`;}).join("");
+  const opts=el.filter(i=>i!==PLAN.primary);
+  if(PLAN.backup!=null&&!opts.includes(PLAN.backup)) PLAN.backup=null;
+  $("backup").innerHTML=`<option value="">No backup: single source</option>`+opts.map(i=>`<option value="${i}" ${PLAN.backup===i?"selected":""}>${esc(SUP[i].name)}${SUP[i].tailored?"":" (standard system)"}</option>`).join("");
+  $("split").value=PLAN.split; $("splitV").textContent=PLAN.backup==null?"100%":PLAN.split+"%"; $("splitWrap").style.opacity=PLAN.backup==null?.4:1; $("split").disabled=PLAN.backup==null;
+  const CL=[["fixedPrice","Fixed price",`+${P.fixedPremium}% on the price. Material price swings can't hit you.`],
+            ["ownMoulds","We own the moulds",`${eur(P.mouldFee)} fee. If we switch supplier, no new moulds needed.`],
+            ["buffer","Buffer stock on site",`${eur(P.bufferCost)} for storage. Late trucks cost ${P.bufferCut}% less because floors can continue.`]];
+  $("clauses").innerHTML=CL.map(c=>`<button class="cl ${PLAN[c[0]]?"on":""}" data-cl="${c[0]}" aria-pressed="${PLAN[c[0]]}"><span class="sw"></span><b>${c[1]}</b><span class="small muted">${c[2]}</span></button>`).join("");
+  const bc=baseCost(PLAN);
+  $("baseCost").textContent=eur(bc);
+  $("baseNote").textContent=bc>P.budget?`Already ${eur(bc-P.budget)} over the ${eur(P.budget)} budget before any surprises.`:`${eur(P.budget-bc)} of headroom against the ${eur(P.budget)} budget for surprises.`;
+}
+
+/* ---------------- UI: run ---------------- */
+function show(id){document.querySelectorAll(".stage").forEach(s=>s.classList.toggle("on",s.id===id));window.scrollTo({top:0,behavior:"smooth"});}
+function renderRun(){
+  const R=RUN;
+  $("floors").innerHTML=Array.from({length:WEEKS},(_,i)=>`<div class="fl ${i<R.week?"done":i===R.week&&!R.done?"now":""}"><span>Floor ${i+1}</span><span>${i<R.week?"done":i===R.week&&!R.done?"building":""}</span></div>`).join("");
+  const t=R.total(), mx=Math.max(P.budget*1.25,t*1.05);
+  $("spent").textContent=eur(t); $("budgetTxt").textContent=eur(P.budget);
+  $("meter").classList.toggle("over",t>P.budget); $("meter").querySelector("i").style.width=Math.min(100,t/mx*100)+"%"; $("budgetLine").style.left=(P.budget/mx*100)+"%";
+  $("feed").innerHTML=[...R.log].reverse().map(e=>`<div class="ev ${e.kind}"><span class="wk">${e.w?"Week "+e.w:"Start"}</span><span>${esc(e.text)}</span><span class="amt">${e.amt?(e.amt>0?"+":"−")+eur(Math.abs(e.amt)).replace("−",""):""}</span></div>`).join("");
+  $("play").textContent=playing?"Pause":"Play";
+}
+function openDecision(){
+  const {p,ask,sw}=RUN.pending, nash=P.share*ask;
+  $("mbox").innerHTML=`<p style="margin:0 0 6px;font-weight:600;opacity:.9">Week 4, floor 4 is half done</p><h2 id="mTitle">Your phone rings.</h2>
+    <div class="phone"><span class="who">Incoming call</span><b>${esc(p.s.name)}:</b> "Our cement and energy costs went up. We need ${P.askPct}% more on the remaining slabs, about <b>${eur(ask)}</b>, or we pause production."</div>
+    <div class="choices">
+      <button class="choice" data-dec="accept"><b>Accept</b><small>Pay ${eur(ask)} and keep building.</small></button>
+      <button class="choice" data-dec="negotiate"><b>Negotiate</b><small>Split it by bargaining power: about ${eur(nash)}, but talks may stall a week (${eur(P.weekCost)}).</small></button>
+      <button class="choice" data-dec="switch"><b>Switch supplier</b><small>${RUN.dual?"Move the rest to your backup":"New moulds, redesign and delay"}: ${eur(sw)}.</small></button>
+    </div>
+    <p class="hint">Why they can do this: walking away costs you ${eur(sw)}, so the supplier has leverage (FGE Lecture 4, hold-up).${RUN.dual?" Your backup keeps that cost low.":""}</p>`;
+  $("modal").classList.add("on"); $("mbox").querySelector("button").focus();
+}
+function tick(){
+  if(!RUN||RUN.done) return;
+  RUN.step(); renderRun();
+  if(RUN.pending){stopTimer();openDecision();return;}
+  if(RUN.done){stopTimer();setTimeout(finish,700);}
+}
+function startTimer(){stopTimer();playing=true;timer=setInterval(tick,window.matchMedia("(prefers-reduced-motion: reduce)").matches?300:950);renderRun();}
+function stopTimer(){clearInterval(timer);timer=null;}
+function startRun(seed){RUN=new Run(PLAN,seed??Math.floor(Math.random()*1e9));show("run");renderRun();startTimer();}
+
+/* ---------------- UI: results ---------------- */
+function finish(){
+  const R=RUN,t=R.total(),over=t>P.budget;
+  const mine=simMany(PLAN,1000,11), mp=modelPick();
+  if(!BENCH||BENCH.key!==JSON.stringify([P,SUP])) BENCH={key:JSON.stringify([P,SUP]),res:simMany({primary:mp,backup:null,split:100,fixedPrice:false,ownMoulds:false,buffer:false},1000,11)};
+  const bench=BENCH.res;
+  $("resHero").innerHTML=`<p style="margin:0 0 6px;font-weight:600;opacity:.85">All 8 floors delivered</p><div class="big">${eur(t)}</div>
+    <p style="margin:10px 0 0;font-size:1.08rem">${over?`<b>${eur(t-P.budget)} over budget.</b>`:`<b>${eur(P.budget-t)} under budget.</b>`} Main supplier: ${esc(SUP[PLAN.primary].name)}${R.dual?`, backup ${esc(SUP[PLAN.backup].name)} (${PLAN.split}/${100-PLAN.split})`:""}.</p>`;
+  const segs=[["Slabs","material"],["Transport","transport"],["Late trucks","late"],["Price changes","escalation"],["Hold-up","holdup"],["Switching / failure","failure"],["Upfront fees","fees"],["Carbon","carbon"]];
+  const mx=Math.max(...segs.map(s=>Math.abs(R.c[s[1]])),1);
+  $("breakdown").innerHTML=segs.filter(s=>Math.abs(R.c[s[1]])>0.5).map(s=>`<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>${s[0]}</span><b class="num">${eur(R.c[s[1]])}</b></div><div class="meter" style="height:9px;margin-top:3px"><i style="width:${Math.abs(R.c[s[1]])/mx*100}%;${["late","escalation","holdup","failure"].includes(s[1])?"background:var(--orange)":""}"></i></div></div>`).join("")+`<div style="display:flex;justify-content:space-between;font-size:.88rem;margin-top:6px"><span>Payment-terms benefit</span><b class="num" style="color:#0f7a51">−${eur(R.c.payBenefit)}</b></div>`;
+  const lo=Math.min(mine.p10,bench.p10,t)*.97, hi=Math.max(mine.p90,bench.p90,t,P.budget)*1.03, X=v=>(v-lo)/(hi-lo)*100;
+  const bar=(l,s,c)=>`<div style="margin:10px 0 14px"><div style="display:flex;justify-content:space-between;font-size:.86rem"><span>${l}</span><span class="muted">avg ${eur(s.mean)}, ${pct(s.over*100)} over budget</span></div><div style="position:relative;height:20px;background:var(--ice);border-radius:999px;margin-top:5px"><i style="position:absolute;top:5px;height:10px;left:${X(s.p10)}%;width:${X(s.p90)-X(s.p10)}%;background:${c};opacity:.35;border-radius:999px"></i><i style="position:absolute;top:3px;width:14px;height:14px;border-radius:50%;left:calc(${X(s.p50)}% - 7px);background:${c}"></i><i style="position:absolute;top:-3px;bottom:-3px;width:2px;left:${X(P.budget)}%;background:var(--bad)"></i></div></div>`;
+  $("mc").innerHTML=bar("Your plan",mine,"#2347ff")+bar("Model's plan: "+SUP[mp].name+", no clauses",bench,"#7a5cff")+
+    `<div style="position:relative;height:16px;margin-top:-6px"><span style="position:absolute;left:calc(${X(t)}% - 6px);top:0;width:12px;height:12px;border-radius:50%;background:var(--orange)"></span></div><div class="small muted">Orange dot = this run (${eur(t)}). Red line = budget.</div>`;
+  const goodPlan=mine.mean<=bench.mean*1.005, lucky=t<=mine.mean;
+  const Q=[["Good plan, good luck","Your strategy beats the model's on average and this run went well.",goodPlan&&lucky],["Good plan, bad luck","Your strategy is sound; this run was unlucky. Don't change it because of one bad project.",goodPlan&&!lucky],
+           ["Weak plan, good luck","You got away with it this time, but on average this plan costs more than the model's.",!goodPlan&&lucky],["Weak plan, bad luck","The plan costs more on average and this run was unlucky too. Try different clauses or a backup.",!goodPlan&&!lucky]];
+  const same=PLAN.primary===mp&&PLAN.backup==null&&!PLAN.fixedPrice&&!PLAN.ownMoulds&&!PLAN.buffer;
+  $("quad").innerHTML=(same?`<p class="small" style="grid-column:1/-1;margin:0 0 4px"><b>You played the model's plan.</b> Change a clause, the supplier or add a backup and see if you can beat its average.</p>`:"")+Q.map(q=>`<div class="${q[2]?"on":""}"><b>${q[0].replace("Good plan",same?"Model's plan":"Good plan")}</b>${q[1]}</div>`).join("");
+  const L=[];
+  if(R.flags.holdup) L.push(`<b>Hold-up (FGE Lecture 4).</b> Once custom moulds exist, switching is expensive, so the supplier could demand more. ${PLAN.ownMoulds||R.dual?"Your clauses lowered your switching cost and their leverage.":"Owning the moulds or qualifying a backup would have lowered their leverage."}`);
+  if(R.flags.esc) L.push(`<b>Price risk.</b> Materials got more expensive mid-project. A fixed-price clause costs ${P.fixedPremium}% up front but removes this risk.`);
+  if(R.flags.fixedHelped) L.push(`<b>Fixed price paid off as insurance.</b> You paid a small premium to avoid price swings: a certain small cost instead of an uncertain bigger one.`);
+  if(R.flags.late) L.push(`<b>Late deliveries (FGE Lecture 5).</b> ${PLAN.buffer?"Your buffer stock acted as insurance: holding inventory costs money but protects against falling short.":"Buffer stock on site would have reduced the cost of late trucks: inventory as insurance against shortages."}`);
+  if(R.flags.fail) L.push(`<b>Supplier failure.</b> ${R.dual?"Because you had a qualified backup, the damage was limited: multisourcing increases robustness.":"With a single source, a failure means an expensive emergency switch. A backup supplier is insurance."}`);
+  const me=SUP[PLAN.primary], md=SUP[mp];
+  if(PLAN.primary!==mp && mine.mean<bench.mean) L.push(`<b>Cheaper isn't automatically better.</b> Your plan beats the model's on cost, but the model picked ${esc(md.name)} for balanced priorities. Compare what you traded: CO₂ ${me.co2} vs ${md.co2} kg/m², on-time ${me.ontime}% vs ${md.ontime}%, risk ${me.risk}/5 vs ${md.risk}/5.`);
+  L.push(`<b>Strategy vs luck.</b> One project is one draw. Judge a sourcing strategy on its average and its bad case over many projects, not on one outcome.`);
+  $("lessons").innerHTML=L.map(x=>`<li>${x}</li>`).join("");
+  show("res");
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-main],[data-cl],[data-dec],#runBtn,#play,#stepBtn,#skip,#again,#change"); if(!t) return;
+  if(t.dataset.main!==undefined){PLAN.primary=+t.dataset.main;renderPlan();}
+  if(t.dataset.cl){PLAN[t.dataset.cl]=!PLAN[t.dataset.cl];renderPlan();}
+  if(t.dataset.dec){$("modal").classList.remove("on");RUN.decide(t.dataset.dec);renderRun();if(RUN.done){setTimeout(finish,700);}else if(playing) startTimer();}
+  if(t.id==="runBtn") startRun();
+  if(t.id==="play"){if(timer){stopTimer();playing=false;renderRun();}else startTimer();}
+  if(t.id==="stepBtn"){stopTimer();playing=false;tick();renderRun();}
+  if(t.id==="skip"){stopTimer();playing=false;while(!RUN.done&&!RUN.pending) RUN.step();renderRun();if(RUN.pending) openDecision();else finish();}
+  if(t.id==="again") startRun();
+  if(t.id==="change"){show("plan");renderPlan();}
+});
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.id==="split"){PLAN.split=+t.value;renderPlan();}
+  if(t.id==="backup"){PLAN.backup=t.value===""?null:+t.value;renderPlan();}
+});
+document.addEventListener("change",e=>{if(e.target.id==="backup"){PLAN.backup=e.target.value===""?null:+e.target.value;renderPlan();}});
+renderPlan();
+</script>
+</body>
+</html>

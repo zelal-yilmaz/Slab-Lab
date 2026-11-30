@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slab Sourcing Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#2347ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slab Lab">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --cobalt:#2347ff; --cobalt-d:#1531c9; --navy:#0e1a3a; --sky:#8fc3ff; --ice:#eef3ff; --white:#fff;
+  --orange:#ff6b35; --mint:#19b87a; --amber:#f2a516; --violet:#7a5cff;
+  --ink:#0e1a3a; --muted:#5b6785; --line:#dfe5f2; --bg:#f6f8fd; --card:#fff;
+  --navy-soft:#e6ebff; --coral:var(--orange); --coral-soft:#fff0ea;
+  --good:var(--mint); --good-soft:#e2f7ee; --warn:#c07c00; --warn-soft:#fff4dc; --bad:#e2471b; --bad-soft:#ffece5;
+  --gold:var(--violet); --gold-soft:#f1edff;
+  --head:"Montserrat",-apple-system,"Segoe UI",sans-serif; --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --r:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);font-size:16px;color:var(--ink);background:var(--bg);line-height:1.55;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.brand{font-family:var(--head);font-weight:900;font-size:1.15rem;letter-spacing:-.02em;white-space:nowrap;color:var(--navy)}
+.brand span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--cobalt);color:#fff;font-size:.95rem;margin-right:8px;vertical-align:-6px}
+.steps{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.steps button{border:none;background:none;padding:7px 12px;border-radius:999px;font-size:.84rem;font-weight:600;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.steps button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ice);font-size:.72rem;color:var(--muted)}
+.steps button.done{color:var(--navy)} .steps button.done b{background:var(--sky);color:var(--navy)}
+.steps button.on{background:var(--cobalt);color:#fff} .steps button.on b{background:#fff;color:var(--cobalt)}
+.gear{border:none;background:var(--ice);border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:600;white-space:nowrap;color:var(--navy)}
+.bar{height:4px;background:var(--ice)}.bar i{display:block;height:100%;background:var(--cobalt);transition:width .4s}
+
+main{max-width:1120px;margin:0 auto;padding:22px 20px 70px}
+.screen{display:none}
+.screen.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen.on{animation:none}.bar i{transition:none}}
+
+/* colour band that opens each step */
+.band{border-radius:28px;padding:38px 40px 36px;margin-bottom:22px;background:var(--cobalt);color:#fff;position:relative;overflow:hidden}
+.band::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.08)}
+.band.navy{background:var(--navy)} .band.sky{background:var(--sky);color:var(--navy)} .band.orange{background:var(--orange)} .band.violet{background:var(--violet)}
+.band .stepno{font-weight:600;font-size:.95rem;opacity:.85;margin:0 0 10px}
+.band h1,.band h2{color:inherit}
+.band .lead{color:inherit;opacity:.9}
+h1,h2{font-family:var(--head);font-weight:900;letter-spacing:-.035em;margin:0 0 14px;line-height:1.02}
+h1{font-size:clamp(2.6rem,6.2vw,4.8rem);max-width:14ch}
+h2{font-size:clamp(2rem,4.4vw,3.3rem);max-width:20ch}
+h3{font-family:var(--head);font-size:1.08rem;font-weight:800;letter-spacing:-.01em;margin:0 0 8px}
+.lead{font-size:1.1rem;max-width:62ch;margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.muted{color:var(--muted)} .small{font-size:.86rem}
+.num{font-variant-numeric:tabular-nums}
+
+/* takeaway: solid block */
+.take{display:block;background:var(--navy);color:#fff;border-radius:var(--r);padding:22px 26px;margin:18px 0}
+.take .ico{display:block;font-family:var(--head);font-weight:800;font-size:.95rem;color:var(--sky);margin-bottom:6px}
+.take p{margin:0;font-size:1.08rem;max-width:70ch}
+.take b{color:var(--sky)}
+.take.light{background:var(--cobalt)} .take.light .ico,.take.light b{color:#fff}
+.course{background:var(--gold-soft);border-radius:16px;padding:14px 16px;font-size:.92rem;margin-top:14px;color:#2b2457}
+.tag{display:inline-block;font-size:.74rem;font-weight:700;padding:3px 10px;border-radius:999px;margin-right:6px}
+.tag.c{background:var(--violet);color:#fff} .tag.x{background:var(--cobalt);color:#fff} .tag.a{background:#e3e6ef;color:var(--muted)}
+
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.btn{border:2px solid var(--line);background:#fff;border-radius:999px;padding:12px 22px;font-weight:700;color:var(--navy)}
+.btn:hover{border-color:var(--sky)}
+.btn.p,.btn.n{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.btn.p:hover,.btn.n:hover{background:var(--cobalt-d);border-color:var(--cobalt-d)}
+.band .btn.p{background:#fff;border-color:#fff;color:var(--cobalt)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 15px;font-size:.88rem;font-weight:600}
+.chip.on{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.pill{display:inline-block;font-size:.74rem;padding:3px 9px;border-radius:999px;white-space:nowrap;font-weight:600}
+.pill.good{background:var(--good-soft);color:#0f7a51} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.navy{background:var(--navy-soft);color:var(--cobalt)}
+
+/* intro */
+.hero{display:grid;grid-template-columns:1.3fr .7fr;gap:28px;align-items:end;position:relative;z-index:1}
+.brief{background:#fff;color:var(--navy);border-radius:var(--r);padding:18px 20px}
+.brief .t{font-family:var(--head);font-weight:800;font-size:1.05rem;margin-bottom:6px}
+.brief div.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.brief div.row:last-child{border:none}
+.brief span{color:var(--muted)}
+.hero .btn.p{margin-top:24px}
+.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.journey div{background:#fff;border-radius:16px;padding:14px;font-size:.9rem;font-weight:500}
+.journey b{display:block;font-family:var(--head);font-weight:900;font-size:1.8rem;color:var(--cobalt);line-height:1}
+.journey div:nth-child(3n+2) b{color:var(--orange)} .journey div:nth-child(3n) b{color:var(--violet)}
+
+/* kraljic */
+.kr{position:relative;aspect-ratio:1/1;max-width:440px;width:100%;margin:0 auto}
+.kr .q{position:absolute;width:50%;height:50%;padding:12px;font-size:.78rem;color:var(--muted)}
+.kr .q strong{display:block;color:var(--navy);font-family:var(--head);font-weight:800;font-size:1rem}
+.kr .dot{position:absolute;transform:translate(-50%,50%);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:.74rem;white-space:nowrap;font-weight:500}
+.kr .dot.me{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700;z-index:2}
+.axis{font-size:.78rem;color:var(--muted);text-align:center;margin-top:8px}
+.w{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;font-size:.92rem}
+.w input{grid-column:1/span 2;width:100%;accent-color:var(--cobalt)}
+.w b{color:var(--cobalt);font-variant-numeric:tabular-nums;font-family:var(--head);font-weight:800}
+details summary{cursor:pointer;font-weight:700;color:var(--cobalt)}
+
+/* suppliers */
+.sup{border-radius:var(--r);padding:16px;background:#fff;border:1px solid var(--line);position:relative}
+.sup .av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-family:var(--head);font-weight:900;margin-bottom:10px}
+.sup h4{margin:0 0 6px;font-family:var(--head);font-weight:800;font-size:1rem;letter-spacing:-.01em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px;font-size:.84rem}
+.stats div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.stats span{color:var(--muted)}
+/* ranking */
+.rank{display:grid;gap:8px}
+.rk{display:grid;grid-template-columns:42px 1fr 60px;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 16px}
+.rk .pos{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-family:var(--head);font-weight:900;font-size:1.2rem;background:var(--ice);color:var(--cobalt)}
+.rk.win{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.rk.win .pos{background:#fff;color:var(--cobalt)}
+.rk.win .muted{color:rgba(255,255,255,.8)}
+.rk.out{opacity:.5}
+.rk .num b{font-family:var(--head);font-weight:900;font-size:1.5rem!important}
+.sbar{height:8px;background:var(--ice);border-radius:999px;overflow:hidden;margin-top:7px}.sbar i{display:block;height:100%;background:var(--cobalt);border-radius:999px}
+.rk.win .sbar{background:rgba(255,255,255,.25)} .rk.win .sbar i{background:#fff}
+.rk.win .pill.good{background:rgba(255,255,255,.2);color:#fff}
+/* tables */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:.78rem;color:var(--muted);font-weight:600;white-space:nowrap}
+td.r,th.r{text-align:right}
+/* hold-up event */
+.event{background:var(--orange);border-radius:28px;padding:22px;color:#fff}
+.phone{background:#fff;color:var(--navy);border-radius:18px;padding:16px 18px;margin:0 0 12px;font-size:1rem}
+.phone .who{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px;font-weight:600}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.choice{text-align:left;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:18px;padding:14px}
+.choice:hover{border-color:#fff}
+.choice .muted{color:rgba(255,255,255,.85)}
+.choice.on{background:#fff;color:var(--navy);border-color:#fff} .choice.on .muted{color:var(--muted)}
+.choice b{display:block;font-family:var(--head);font-weight:800;margin-bottom:2px}
+.event > p.small{color:rgba(255,255,255,.9)!important}
+.toggle{display:flex;gap:10px;align-items:flex-start;padding:14px;border:2px solid var(--line);border-radius:18px;background:#fff;font-size:.92rem}
+.toggle input{margin-top:3px;accent-color:var(--cobalt);width:18px;height:18px}
+/* kpis */
+.kpi{background:var(--ice);border-radius:18px;padding:16px}
+.kpi small{display:block;color:var(--muted);font-size:.8rem;margin-bottom:2px;font-weight:500}
+.kpi strong{font-family:var(--head);font-weight:900;font-size:1.75rem;letter-spacing:-.03em;line-height:1.15;color:var(--navy)}
+.kpi em{font-style:normal;font-size:.8rem;color:var(--muted)}
+.grid3 .kpi:first-child{background:var(--cobalt)} .grid3 .kpi:first-child *{color:#fff} .grid3 .kpi:first-child small,.grid3 .kpi:first-child em{color:rgba(255,255,255,.8)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(14,26,58,.45);z-index:40;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:#fff;z-index:50;transform:translateX(100%);transition:transform .25s;overflow-y:auto;padding:22px 22px 40px;border-radius:24px 0 0 24px}
+body.dr .scrim{display:block} body.dr .drawer{transform:none}
+.drawer h2{font-size:1.8rem}
+.drawer h3{margin:22px 0 8px;font-size:1rem;color:var(--cobalt)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields label{font-size:.8rem;color:var(--muted);display:block}
+.fields input,.supedit input,select{width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:12px;font-size:.92rem;margin-top:3px;background:#fff}
+.supedit input{min-width:62px;padding:6px 7px;font-size:.85rem}
+.supedit td:first-child input{min-width:150px}
+.supedit input[type=checkbox]{width:18px;height:18px;accent-color:var(--cobalt)}
+/* report */
+.report ul{margin:6px 0 0;padding-left:20px}
+.report li{margin-bottom:7px}
+.src li{font-size:.86rem;margin-bottom:4px}
+footer{max-width:1120px;margin:0 auto;padding:0 20px 34px;color:var(--muted);font-size:.82rem}
+@media (max-width:760px){.hero{grid-template-columns:1fr}.band{padding:28px 22px;border-radius:22px}.fields{grid-template-columns:1fr}}
+@media print{.top,.nav,.drawer,.scrim,.noprint{display:none!important}.screen{display:none!important}#s7{display:block!important}body{background:#fff}.band{border-radius:0}}
+</style>
+
+<style>
+.layout{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+.panel{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;scrollbar-width:thin}
+.panel h3{margin:18px 0 8px}
+.panel h3:first-child{margin-top:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fld label{display:block;font-size:.78rem;color:var(--muted);font-weight:500}
+.fld input,.fld select{width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:12px;font-size:.92rem;margin-top:3px;background:#fff}
+.fld input:focus,.fld select:focus{border-color:var(--sky);outline:none}
+.bidrow{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+.bidrow .top2{display:flex;gap:8px;align-items:center}
+.bidrow .top2 input{flex:1;font-weight:700;border:none;padding:4px 0;font-size:.95rem;background:transparent}
+.bidrow .dotc{width:12px;height:12px;border-radius:4px;flex:none}
+.bidrow .g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.bidrow .g label{font-size:.7rem;color:var(--muted)}
+.bidrow .g input{width:100%;padding:5px 7px;border:2px solid var(--line);border-radius:9px;font-size:.85rem;margin-top:2px}
+.bidrow .x{border:none;background:none;color:var(--muted);font-size:1.1rem;padding:0 4px}
+.chk{display:flex;align-items:center;gap:8px;font-size:.88rem;margin-top:8px}
+.chk input{width:18px;height:18px;accent-color:var(--cobalt)}
+.results{display:grid;gap:16px;min-width:0}
+.results>*,.results .grid2>*,.layout>*{min-width:0}
+.hero2{background:var(--cobalt);color:#fff;border-radius:28px;padding:26px 28px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px;position:relative;overflow:hidden}
+.hero2::after{content:"";position:absolute;right:-50px;bottom:-80px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero2 .lbl{font-size:.9rem;opacity:.85;font-weight:600}
+.hero2 .big{font-family:var(--head);font-weight:900;font-size:clamp(1.8rem,3.4vw,2.6rem);letter-spacing:-.035em;line-height:1.05;margin:4px 0 8px}
+.hero2 .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
+.hero2 .facts div{background:rgba(255,255,255,.12);border-radius:16px;padding:10px 12px}
+.hero2 .facts small{display:block;font-size:.76rem;opacity:.85}
+.hero2 .facts b{font-family:var(--head);font-weight:900;font-size:1.3rem;letter-spacing:-.02em}
+.kpis4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpis4 .kpi strong{font-size:1.45rem}
+.verdict{border-radius:var(--r);padding:18px 20px}
+.verdict.yes{background:var(--navy);color:#fff} .verdict.no{background:#fff;border:1px solid var(--line)}
+.verdict h3{margin-bottom:6px}
+.verdict.yes .muted{color:rgba(255,255,255,.75)}
+.verdict .vbig{font-family:var(--head);font-weight:900;font-size:1.35rem;letter-spacing:-.02em;margin:2px 0 6px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.top .in a.link{font-size:.86rem;font-weight:600;color:var(--cobalt);text-decoration:none;white-space:nowrap}
+@media (max-width:980px){.layout{grid-template-columns:1fr}.panel{position:static;max-height:none;order:2}.results{order:1}.kpis4{grid-template-columns:1fr 1fr}.hero2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div class="brand"><span>S</span>Slab Sourcing Calculator</div>
+  <div style="flex:1"></div>
+  <a class="link" href="index.html">Read the case study</a>
+  <a class="link" href="simulator.html">Strategy simulator</a>
+  <a class="link" href="Slab_Sourcing_Model.xlsx" download>Excel model</a>
+</div></div>
+<main>
+<div class="layout">
+  <aside class="panel" aria-label="Inputs">
+    <h3>What matters most?</h3>
+    <div class="chips" id="presets"></div>
+    <h3>The order</h3>
+    <div class="row2">
+      <div class="fld"><label>Quantity (m²)<input type="number" data-p="qty"></label></div>
+      <div class="fld"><label>Needed in (weeks)<input type="number" data-p="deadline"></label></div>
+      <div class="fld"><label>Budget (€)<input type="number" data-p="budget"></label></div>
+      <div class="fld"><label>Cost per late delivery (€)<input type="number" data-p="latePenalty"></label></div>
+    </div>
+    <h3>Contract</h3>
+    <label class="chk"><input type="checkbox" id="fixedPrice"> Fixed price for the project</label>
+    <label class="chk"><input type="checkbox" id="ownMoulds"> We own the moulds</label>
+    <h3>Bids</h3>
+    <div id="bids"></div>
+    <button class="btn" id="addSup" style="width:100%;padding:9px">Add a supplier</button>
+    <h3>Dual sourcing</h3>
+    <div class="w"><span>Share to the recommended supplier</span><b id="splitV"></b><input type="range" id="split" min="50" max="100" step="5"></div>
+    <div class="fld" style="margin-top:8px"><label>Backup supplier<select id="secSel"></select></label></div>
+    <h3>Own plant</h3>
+    <div class="row2">
+      <div class="fld"><label>Demand (m²/yr)<input type="number" data-p="demand"></label></div>
+      <div class="fld"><label>Plant fixed cost (€/yr)<input type="number" data-p="plantFixed"></label></div>
+    </div>
+    <div class="w" style="margin-top:10px"><span>Demand uncertainty</span><b id="uncV"></b><input type="range" id="uncertainty" min="0" max="90"></div>
+    <details style="margin-top:16px"><summary>All other assumptions</summary><div id="more"></div></details>
+    <div class="tools" style="margin-top:16px"><button class="btn" id="resetAll" style="padding:9px 14px">Reset</button></div>
+  </aside>
+
+  <section class="results" aria-live="polite">
+    <div class="hero2" id="hero"></div>
+    <div class="kpis4" id="kpis"></div>
+    <div class="grid2">
+      <div class="card" style="margin:0"><h3>Ranking</h3><div class="rank" id="ranking"></div></div>
+      <div class="card" style="margin:0"><h3>What each bid really costs</h3><div id="tcoChart"></div></div>
+    </div>
+    <div class="card" style="margin:0"><h3>Risk: 2,000 simulated projects</h3><p class="small muted" style="margin-top:-4px">Bar = 80% of outcomes, dot = median, red line = budget.</p><div id="riskRange"></div></div>
+    <div class="grid2">
+      <div id="dualBox"></div>
+      <div id="mobBox"></div>
+    </div>
+    <div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Full cost table</h3><button class="btn" id="csv" style="padding:8px 14px">Download as CSV</button></div><div class="tw" style="margin-top:10px"><table id="tcoTable"></table></div></div>
+  </section>
+</div>
+</main>
+<footer>Slab Sourcing Calculator, a portfolio project by Zelal Yılmaz. Suppliers are fictional and figures illustrative. Theory: Firms in the Global Economy (Erasmus), Lectures 4 and 5; Kraljic (1983). Price volatility: CBS 85728NED.</footer>
+
+<script>
+
+/* ================= DATA ================= */
+const DEF_SUP = [
+  {name:"Maasbeton Precast",       price:58, lead:6,  moq:500,  ontime:92, dist:25,  co2:70, pay:30, risk:2, tailored:true},
+  {name:"Delta Prefab Systems",    price:54, lead:8,  moq:1000, ontime:85, dist:60,  co2:75, pay:60, risk:3, tailored:false},
+  {name:"Rijnland Green Concrete", price:63, lead:7,  moq:800,  ontime:95, dist:70,  co2:45, pay:30, risk:2, tailored:true},
+  {name:"Kempen Elements",         price:49, lead:10, moq:2000, ontime:80, dist:140, co2:80, pay:45, risk:4, tailored:false},
+  {name:"Noordzee Bouwsystemen",   price:52, lead:5,  moq:3000, ontime:88, dist:95,  co2:72, pay:30, risk:3, tailored:true}
+];
+const FIELD_GROUPS = [
+  ["The project", [
+    ["qty","Quantity needed (m²)",2400],["deadline","Weeks until needed on site",9],["perTruck","m² per truck",90],
+    ["kmCost","Transport € per truck-km",2.5],["latePenalty","Cost of one late delivery (€)",2500],["carbonPrice","Carbon price (€/t CO₂)",80],
+    ["interest","Cost of capital (%/yr)",6],["budget","Budget for slabs (€)",180000]]],
+  ["Should-cost (per m² of slab)", [
+    ["scConcrete","Concrete (m³ per m²)",0.13],["scConcretePrice","Concrete price (€/m³)",140],["scSteel","Prestressing steel (kg/m²)",4],
+    ["scSteelPrice","Steel price (€/kg)",1.5],["scEnergy","Energy & curing (€/m²)",2],["scLabour","Labour (hours/m²)",0.15],
+    ["scLabourRate","Labour rate (€/hour)",55],["scOverhead","Plant overhead & depreciation (€/m²)",8],["scMargin","Fair margin (%)",12],
+    ["scGreen","Low-carbon concrete premium (%)",25]]],
+  ["Risk", [
+    ["escMean","Material price change (%/yr, mean)",4.7],["escSd","Material price change (sd)",5.4],["months","Delivery period (months)",6],
+    ["fixedPremium","Fixed-price premium (%)",2],["mouldFee","Mould ownership fee (€)",5000]]],
+  ["Hold-up", [
+    ["mouldCost","New custom moulds (€)",35000],["redesign","Redesign fees (€)",15000],["switchWeeks","Delay if we switch (weeks)",4],
+    ["weekCost","Site overhead per week (€)",12000],["share","Supplier bargaining share s (0–1)",0.5],["renegProb","Chance of renegotiation (%)",20],
+    ["askPct","Price increase demanded in the call (%)",10]]],
+  ["Dual sourcing", [["splitPremium","Price premium on split volume (%)",3],["coordCost","Extra coordination cost (€)",6000]]],
+  ["Own plant (yearly)", [
+    ["plantFixed","Fixed cost per year (€)",1400000],["plantVar","Variable cost (€/m²)",45],["plantCap","Capacity (m²/yr)",60000],["demand","Expected demand (m²/yr)",50000]]]
+];
+const CRITERIA = [
+  {k:"tco",label:"Total cost",better:"low"},{k:"lead",label:"Lead time",better:"low"},{k:"ontime",label:"Reliability",better:"high"},
+  {k:"co2",label:"Low carbon",better:"low"},{k:"risk",label:"Supplier risk",better:"low"},{k:"pay",label:"Payment terms",better:"high"}];
+const PRESETS = {
+  "Balanced":{tco:40,lead:10,ontime:20,co2:15,risk:10,pay:5},
+  "Lowest cost":{tco:65,lead:5,ontime:15,co2:5,risk:5,pay:5},
+  "Sustainability":{tco:30,lead:5,ontime:15,co2:40,risk:5,pay:5},
+  "Schedule first":{tco:30,lead:25,ontime:30,co2:5,risk:10,pay:0}};
+const FAIL = [0.01,0.02,0.04,0.07,0.10];
+const COLORS = ["#2347ff","#ff6b35","#19b87a","#7a5cff","#0e1a3a","#12a4b8","#e8549a"];
+const CBS = {years:[2018,2019,2020,2021,2022,2023,2024,2025,"Oct '26"], mat:[90.4,92.9,93.0,100,115.0,122.7,121.9,123.9,131.5], lab:[92.6,95.0,98.8,100,102.9,107.5,114.7,121.6,128.3]};
+const STEP_NAMES = ["Intro","Category","Fair price","Bids","Risk","Hold-up","Strategy","Report"];
+
+let P = {}, SUP = [], W = {}, UI = {step:0, preset:"Balanced", choice:null};
+function defaults(){
+  P = {}; FIELD_GROUPS.forEach(g=>g[1].forEach(f=>P[f[0]]=f[2]));
+  P.fixedPrice=false; P.ownMoulds=false; P.split=70; P.second=""; P.uncertainty=40; P.kImpact=82; P.kRisk=72;
+  SUP = JSON.parse(JSON.stringify(DEF_SUP)); W = {...PRESETS.Balanced}; UI.preset="Balanced"; UI.choice=null;
+}
+defaults();
+try{ const s=JSON.parse(localStorage.getItem("slabLab1")); if(s&&s.P&&s.SUP){P={...P,...s.P};SUP=s.SUP;W=s.W;UI.preset=s.preset||"";} }catch(e){}
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const eur=n=>(n<0?"−":"")+"€"+Math.round(Math.abs(n)).toLocaleString("en-GB");
+const eur2=n=>"€"+n.toFixed(2);
+const pct=n=>Math.round(n)+"%";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const initials=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function normal(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function quant(a,q){const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))];}
+
+/* ================= MODEL ================= */
+function shouldCost(green){
+  const conc=P.scConcrete*P.scConcretePrice*(green?1+P.scGreen/100:1);
+  const parts=[["Concrete",conc],["Steel strand",P.scSteel*P.scSteelPrice],["Energy & curing",P.scEnergy],["Labour",P.scLabour*P.scLabourRate],["Overhead",P.scOverhead]];
+  const sub=parts.reduce((a,p)=>a+p[1],0);
+  parts.push(["Margin",sub*P.scMargin/100]);
+  const total=parts.reduce((a,p)=>a+p[1],0);
+  const matShare=(parts[0][1]+parts[1][1]+parts[2][1])/sub;
+  return {parts,total,matShare};
+}
+function switchCost(tailored){
+  if(!tailored) return 2*P.weekCost; // standard system: short delay only
+  return (P.ownMoulds?0:P.mouldCost)+P.redesign+P.switchWeeks*P.weekCost;
+}
+function bidCosts(s, qty, priceAdj=0){
+  const effPrice=s.price*(1+priceAdj)*(P.fixedPrice?1+P.fixedPremium/100:1);
+  const bought=Math.max(qty,s.moq), trips=Math.ceil(bought/Math.max(P.perTruck,1));
+  const material=effPrice*bought, transport=trips*s.dist*2*P.kmCost;
+  const delay=trips*(1-Math.min(s.ontime,100)/100)*P.latePenalty;
+  const carbonT=bought*s.co2/1000, carbon=carbonT*P.carbonPrice;
+  const payBenefit=material*P.interest/100*s.pay/365;
+  const sw=switchCost(s.tailored), holdMax=s.tailored?P.share*sw:0, hold=holdMax*P.renegProb/100;
+  const fees=(P.ownMoulds&&s.tailored?P.mouldFee:0);
+  return {effPrice,bought,trips,material,transport,delay,carbonT,carbon,payBenefit,sw,holdMax,hold,fees,
+          tco:material+transport+delay+carbon+hold+fees-payBenefit};
+}
+function evaluate(){
+  const rows=SUP.map((s,i)=>{const c=bidCosts(s,P.qty);return {...s,i,...c,eligible:s.lead<=P.deadline,moqIssue:s.moq>P.qty};});
+  const el=rows.filter(r=>r.eligible), tot=Object.values(W).reduce((a,b)=>a+b,0)||1;
+  CRITERIA.forEach(c=>{const v=el.map(r=>r[c.k]),mn=Math.min(...v),mx=Math.max(...v);
+    rows.forEach(r=>{let sc=mx===mn?100:(c.better==="low"?(mx-r[c.k])/(mx-mn):(r[c.k]-mn)/(mx-mn))*100;r["s_"+c.k]=r.eligible?sc:0;});});
+  rows.forEach(r=>r.score=r.eligible?CRITERIA.reduce((a,c)=>a+r["s_"+c.k]*W[c.k]/tot,0):0);
+  rows.sort((a,b)=>(b.eligible-a.eligible)||(b.score-a.score));
+  return rows;
+}
+function simulate(parts, seed, N=2000){
+  // parts: [{s, qty, priceAdj}], dual if 2 parts
+  const r=rng(seed), out=[];
+  const dual=parts.length>1;
+  const base=parts.map(p=>({p,c:bidCosts(p.s,p.qty,p.priceAdj||0)}));
+  const sc=shouldCost(false);
+  for(let n=0;n<N;n++){
+    let cost=dual?P.coordCost:0;
+    let esc=P.fixedPrice?0:(P.escMean+P.escSd*normal(r))/100*P.months/12;
+    base.forEach(({p,c})=>{
+      cost+=c.material+c.transport+c.carbon+c.fees-c.payBenefit;
+      let late=0;const pl=1-Math.min(p.s.ontime,100)/100;for(let t=0;t<c.trips;t++) if(r()<pl) late++;
+      cost+=late*P.latePenalty;
+      cost+=c.material*sc.matShare*esc;
+      const sw=dual?(P.switchWeeks/2)*P.weekCost:c.sw;
+      if(p.s.tailored && r()<P.renegProb/100) cost+=P.share*sw;
+      if(r()<FAIL[Math.min(Math.max(Math.round(p.s.risk),1),5)-1]) cost+=dual?(P.switchWeeks/2)*P.weekCost:c.sw;
+    });
+    out.push(cost);
+  }
+  const mean=out.reduce((a,b)=>a+b,0)/N;
+  return {out,mean,p10:quant(out,.1),p50:quant(out,.5),p90:quant(out,.9),over:out.filter(x=>x>P.budget).length/N};
+}
+
+
+/* ================= CALCULATOR ================= */
+const KEYS_PANEL=["qty","deadline","budget","latePenalty","demand","plantFixed"];
+function renderInputs(){
+  document.querySelectorAll("[data-p]").forEach(i=>{if(document.activeElement!==i) i.value=P[i.dataset.p];});
+  $("presets").innerHTML=Object.keys(PRESETS).map(k=>`<button class="chip ${UI.preset===k?"on":""}" data-preset="${k}">${k}</button>`).join("");
+  $("bids").innerHTML=SUP.map((s,i)=>`<div class="bidrow"><div class="top2"><span class="dotc" style="background:${COLORS[i%COLORS.length]}"></span><input type="text" aria-label="Supplier name" data-s="${i}" data-f="name" value="${esc(s.name)}"><button class="x" data-del="${i}" aria-label="Remove ${esc(s.name)}">✕</button></div>
+    <div class="g">${[["price","€/m²"],["lead","Lead wks"],["moq","Min m²"],["ontime","On-time %"],["dist","km"],["co2","CO₂ kg/m²"],["pay","Pay days"],["risk","Risk 1–5"]].map(f=>`<label>${f[1]}<input type="number" step="any" data-s="${i}" data-f="${f[0]}" value="${s[f[0]]}"></label>`).join("")}
+    <label style="display:flex;align-items:end;gap:6px;padding-bottom:6px"><input type="checkbox" data-s="${i}" data-f="tailored" ${s.tailored?"checked":""} style="width:16px;height:16px;accent-color:var(--cobalt)">Custom moulds</label></div></div>`).join("");
+  $("more").innerHTML=FIELD_GROUPS.map(g=>`<h3 style="font-size:.9rem;margin:14px 0 6px">${g[0]}</h3><div class="row2">${g[1].filter(f=>!KEYS_PANEL.includes(f[0])).map(f=>`<div class="fld"><label>${f[1]}<input type="number" step="any" data-p="${f[0]}" value="${P[f[0]]}"></label></div>`).join("")}</div>`).join("");
+  $("fixedPrice").checked=P.fixedPrice; $("ownMoulds").checked=P.ownMoulds;
+  $("split").value=P.split; $("uncertainty").value=P.uncertainty;
+}
+let lastRows=[];
+function calc(){
+  const rows=evaluate(), el=rows.filter(r=>r.eligible), win=el[0], second=el[1];
+  lastRows=rows;
+  const sc=shouldCost(false), scG=shouldCost(true);
+  const colorOf=name=>COLORS[SUP.findIndex(s=>s.name===name)%COLORS.length];
+  $("splitV").textContent=P.split+"%"; $("uncV").textContent="±"+P.uncertainty+"%";
+  if(!win){ $("hero").innerHTML=`<div><div class="lbl">No recommendation</div><div class="big">No supplier can deliver in ${P.deadline} weeks</div><p style="margin:0">Extend the deadline or add a faster supplier.</p></div>`; ["kpis","ranking","tcoChart","riskRange","dualBox","mobBox","tcoTable"].forEach(id=>$(id).innerHTML=""); return; }
+  const fair=win.co2<55?scG.total:sc.total, gap=second?(win.tco-second.tco)/P.qty:0;
+  const target=Math.min(win.price,Math.max(fair*1.05,gap>0?win.price-gap:(win.price+fair*1.05)/2));
+  const sim=simulate([{s:win,qty:P.qty}],101);
+  $("hero").innerHTML=`<div style="position:relative;z-index:1"><div class="lbl">Recommended supplier, ${UI.preset||"custom"} priorities</div><div class="big">${esc(win.name)}</div>
+    <p style="margin:0;opacity:.9">Scores ${win.score.toFixed(0)}/100. Bid €${win.price}/m² against a should-cost of ${eur2(fair)}. ${second?`Fallback: ${esc(second.name)}.`:""}</p></div>
+    <div class="facts"><div><small>Total cost (TCO)</small><b>${eur(win.tco)}</b></div><div><small>Per m²</small><b>${eur2(win.tco/P.qty)}</b></div>
+    <div><small>Target price</small><b>${eur2(target)}</b></div><div><small>Max hold-up</small><b>${eur(win.holdMax)}</b></div></div>`;
+  $("kpis").innerHTML=`<div class="kpi"><small>Expected cost</small><strong>${eur(sim.mean)}</strong></div><div class="kpi"><small>Bad case (P90)</small><strong>${eur(sim.p90)}</strong></div>
+    <div class="kpi"><small>Chance over budget</small><strong style="color:${sim.over>.3?"var(--bad)":sim.over>.1?"var(--warn)":"var(--navy)"}">${pct(sim.over*100)}</strong></div><div class="kpi"><small>Budget</small><strong>${eur(P.budget)}</strong></div>`;
+  $("ranking").innerHTML=rows.map((r,i)=>`<div class="rk ${i===0&&r.eligible?"win":""} ${r.eligible?"":"out"}"><div class="pos">${r.eligible?i+1:"–"}</div>
+    <div><b>${esc(r.name)}</b>${!r.eligible?' <span class="pill bad">misses deadline</span>':""}<div class="sbar"><i style="width:${r.score.toFixed(1)}%"></i></div></div>
+    <div class="num" style="text-align:right"><b>${r.eligible?r.score.toFixed(0):"—"}</b></div></div>`).join("");
+  const segs=[["Material","material","#2347ff"],["Transport","transport","#12a4b8"],["Late deliveries","delay","#ff6b35"],["Carbon","carbon","#19b87a"],["Hold-up risk","hold","#7a5cff"]];
+  const mxT=Math.max(...rows.map(r=>r.tco+r.payBenefit))*1.02;
+  $("tcoChart").innerHTML=rows.map(r=>`<div style="margin-bottom:11px;${r.eligible?"":"opacity:.45"}"><div style="display:flex;justify-content:space-between;font-size:.86rem"><span>${esc(r.name)}</span><b class="num">${eur(r.tco)}</b></div>
+    <div style="display:flex;height:12px;border-radius:999px;overflow:hidden;background:#e6ebf5;margin-top:4px">${segs.map(s=>`<div title="${s[0]}: ${eur(r[s[1]])}" style="width:${r[s[1]]/mxT*100}%;background:${s[2]}"></div>`).join("")}</div></div>`).join("")+
+    `<div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.75rem;color:var(--muted)">${segs.map(s=>`<span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${s[2]};margin-right:4px"></span>${s[0]}</span>`).join("")}</div>`;
+  const sims=el.slice(0,4).map((r,i)=>({r,sim:i===0?sim:simulate([{s:r,qty:P.qty}],101+i)}));
+  const all=sims.flatMap(x=>[x.sim.p10,x.sim.p90]).concat([P.budget]), lo=Math.min(...all)*.97, hi=Math.max(...all)*1.03, X=v=>(v-lo)/(hi-lo)*100;
+  $("riskRange").innerHTML=sims.map(({r,sim})=>`<div style="margin:10px 0 14px"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>${esc(r.name)}</span><span class="${sim.over>.3?"pill bad":sim.over>.1?"pill warn":"pill good"}">${pct(sim.over*100)} over budget</span></div>
+    <div style="position:relative;height:20px;margin-top:6px;background:#eef3ff;border-radius:999px"><i style="position:absolute;top:5px;height:10px;left:${X(sim.p10)}%;width:${X(sim.p90)-X(sim.p10)}%;background:${colorOf(r.name)};opacity:.35;border-radius:999px"></i><i style="position:absolute;top:3px;width:14px;height:14px;border-radius:50%;left:calc(${X(sim.p50)}% - 7px);background:${colorOf(r.name)}"></i><i style="position:absolute;top:-3px;bottom:-3px;width:2px;left:${X(P.budget)}%;background:var(--bad)"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:.74rem" class="muted num"><span>${eur(sim.p10)}</span><span>median ${eur(sim.p50)}</span><span>${eur(sim.p90)}</span></div></div>`).join("");
+  // dual
+  const others=el.filter(x=>x!==win);
+  let sec=others.find(x=>x.name===P.second); if(!sec) sec=(win.tailored&&others.find(x=>!x.tailored))||others[0];
+  $("secSel").innerHTML=others.map(o=>`<option ${sec&&o.name===sec.name?"selected":""}>${esc(o.name)}</option>`).join("");
+  if(sec&&P.split<100){
+    const q1=P.qty*P.split/100, q2=P.qty-q1;
+    const dualS=simulate([{s:win,qty:q1,priceAdj:P.splitPremium/100},{s:sec,qty:q2,priceAdj:P.splitPremium/100}],202);
+    const extra=sec.tailored&&!P.ownMoulds?P.mouldCost:0; dualS.mean+=extra; dualS.p90+=extra;
+    const worth=(sim.p90-dualS.p90)>(dualS.mean-sim.mean);
+    $("dualBox").innerHTML=`<div class="verdict ${worth?"yes":"no"}"><h3>Dual sourcing ${P.split}/${100-P.split} with ${esc(sec.name)}</h3><div class="vbig">${worth?"Worth it":"Not worth it"}</div>
+      <p class="small" style="margin:0">Costs ${eur(dualS.mean-sim.mean)} more on average${extra?" (incl. a second set of moulds)":""}${sec.moq>q2?`, partly because their ${sec.moq.toLocaleString("en-GB")} m² minimum order is above the ${Math.round(q2).toLocaleString("en-GB")} m² they'd get`:""}. Bad case ${dualS.p90<sim.p90?"improves by "+eur(sim.p90-dualS.p90):"doesn't improve"}.</p>
+      <p class="small muted" style="margin:8px 0 0">FGE Lectures 4 & 5: a qualified backup improves our outside option and shrinks hold-up.</p></div>`;
+  } else $("dualBox").innerHTML=`<div class="verdict no"><h3>Dual sourcing</h3><div class="vbig">Single source</div><p class="small" style="margin:0">Move the split slider below 100% to test a backup supplier.</p></div>`;
+  // make or buy
+  const buy=win.tco/P.qty, Fx=P.plantFixed, V=P.plantVar, cap=P.plantCap, D=P.demand, u=P.uncertainty/100;
+  const make=d=>Fx+V*Math.min(d,cap)+buy*Math.max(d-cap,0), sc3=[D*(1-u),D,D*(1+u)];
+  const dM=sc3.reduce((a,d)=>a+buy*d-make(d),0)/3, be=buy>V?Fx/(buy-V):Infinity;
+  $("mobBox").innerHTML=`<div class="verdict ${dM>0?"yes":"no"}"><h3>Own precast plant (±${P.uncertainty}% demand)</h3><div class="vbig">${dM>0?"Build it":"Keep buying"}</div>
+    <p class="small" style="margin:0">${dM>0?`Saves about ${eur(dM)} a year on average, but a low year runs the plant at ${pct(Math.min(sc3[0],cap)/cap*100)}.`:`Buying is about ${eur(-dM)} a year cheaper on average.`} Break-even: ${isFinite(be)?Math.round(be).toLocaleString("en-GB")+" m²/yr":"never"}.</p>
+    <p class="small muted" style="margin:8px 0 0">Kranton & Minehart (FGE Lecture 5): uncertain demand favours a supplier network over integration.</p></div>`;
+  const cols=[["Material","material"],["Transport","transport"],["Late","delay"],["Carbon","carbon"],["Hold-up","hold"],["Fees","fees"],["Pay terms","payBenefit"],["TCO","tco"]];
+  $("tcoTable").innerHTML=`<thead><tr><th>Supplier</th><th>Eligible</th>${cols.map(c=>`<th class="r">${c[0]}</th>`).join("")}<th class="r">per m²</th><th class="r">Score</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.eligible?"Yes":"No"}</td>${cols.map(c=>`<td class="r num">${c[1]==="payBenefit"?eur(-r.payBenefit):c[1]==="tco"?"<b>"+eur(r.tco)+"</b>":eur(r[c[1]])}</td>`).join("")}<td class="r num">${eur2(r.tco/P.qty)}</td><td class="r num">${r.eligible?r.score.toFixed(0):"–"}</td></tr>`).join("")}</tbody>`;
+  try{localStorage.setItem("slabLab1",JSON.stringify({P,SUP,W,preset:UI.preset}));}catch(e){}
+}
+function all(){renderInputs();calc();}
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.p){P[t.dataset.p]=parseFloat(t.value)||0;calc();return;}
+  if(t.dataset.s!==undefined){const s=SUP[+t.dataset.s],f=t.dataset.f;s[f]=f==="tailored"?t.checked:f==="name"?t.value:(parseFloat(t.value)||0);calc();return;}
+  if(t.id==="split"||t.id==="uncertainty"){P[t.id]=parseFloat(t.value);calc();return;}
+  if(t.id==="fixedPrice"||t.id==="ownMoulds"){P[t.id]=t.checked;calc();return;}
+  if(t.id==="secSel"){P.second=t.value;calc();}
+});
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="fixedPrice"||t.id==="ownMoulds"){P[t.id]=t.checked;calc();}if(t.id==="secSel"){P.second=t.value;calc();}});
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-preset],[data-del],#addSup,#resetAll,#csv"); if(!t) return;
+  if(t.dataset.preset){W={...PRESETS[t.dataset.preset]};UI.preset=t.dataset.preset;all();}
+  if(t.dataset.del!==undefined){SUP.splice(+t.dataset.del,1);all();}
+  if(t.id==="addSup"){SUP.push({name:"New supplier",price:55,lead:7,moq:500,ontime:90,dist:50,co2:70,pay:30,risk:3,tailored:true});all();}
+  if(t.id==="resetAll"){defaults();all();}
+  if(t.id==="csv"){
+    const head=["Supplier","Eligible","Score","Material","Transport","Late deliveries","Carbon","Hold-up","Fees","Payment benefit","TCO","TCO per m2"];
+    const lines=[head.join(",")].concat(lastRows.map(r=>[`"${r.name.replace(/"/g,'""')}"`,r.eligible?"Yes":"No",r.score.toFixed(1),...["material","transport","delay","carbon","hold","fees","payBenefit","tco"].map(k=>Math.round(r[k])),(r.tco/P.qty).toFixed(2)].join(",")));
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download="slab-sourcing-results.csv"; a.click();
+  }
+});
+all();
+</script>
+</body>
+</html>
